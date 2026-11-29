@@ -4,7 +4,7 @@ import {loadFont} from '@remotion/fonts';
 import {AbsoluteFill, continueRender, delayRender, Freeze, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {fontsLoaded} from '../design/fonts';
 import {COLORS, EASE} from '../design/tokens';
-import {Final, Layers, NotTheSame, QuestionHook, STOLZL, TensionKnob} from './natural';
+import {Final, Layers, NotTheSame, QuestionHook, TensionKnob} from './natural';
 import {PAGES} from './transcript';
 import {InstagramHandle} from './ui';
 
@@ -13,15 +13,21 @@ import {InstagramHandle} from './ui';
 // анимаций немного (3) — только на главных мыслях. Время — секунды нарезки (cuts.json).
 
 const stolzlLoaded = loadFont({family: 'Stolzl', url: staticFile('stolzl/Stolzl-Bold.ttf'), weight: '700'});
+// субтитры — тонкий Montserrat (Light 300), по просьбе заказчика
+const montLoaded = Promise.all([
+  loadFont({family: 'MontserratCyr', url: staticFile('fonts/montserrat-cyrillic-300-normal.woff2'), weight: '300'}),
+  loadFont({family: 'MontserratLat', url: staticFile('fonts/montserrat-latin-300-normal.woff2'), weight: '300'}),
+]);
+const MONTSERRAT = 'MontserratCyr, MontserratLat, sans-serif';
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const FACE = {cx: 530, cy: 680};
 const EYES = {cx: 530, cy: 640}; // зум-хук начинается с крупного плана глаз
-const ALL_CUTS = [3.8, 7.97, 11.6, 14.53, 20.17, 20.3, 20.73, 29.9, 34.0, 34.4, 35.87];
+const ALL_CUTS = [1.47, 3.57, 7.73, 11.37, 14.3, 19.93, 20.07, 20.5, 21.07, 24.33, 24.37, 26.53, 28.67, 30.33, 31.23, 31.6, 32.0, 33.47];
 const CUTS = ALL_CUTS.reduce<number[]>((acc, c) => (c - (acc[acc.length - 1] ?? 0) >= 2.5 ? [...acc, c] : acc), []);
-const HOOK_END = 3.85;
-const FINAL_AT = 39.15; // после «решаем определённые задачи»
-const VIDEO_END = 39.2;
-export const FACELIFT_SECONDS = 41.1;
+const HOOK_END = 3.62;
+const FINAL_AT = 36.75; // после «решаем определённые задачи»
+const VIDEO_END = 36.8;
+export const FACELIFT_SECONDS = 38.7;
 const ANIM_TOP = 1080;
 const CAPTION_TOP = 1010;
 
@@ -93,7 +99,7 @@ const Captions: React.FC = () => {
     return null;
   }
   return (
-    <div style={{position: 'absolute', top: CAPTION_TOP, left: 100, right: 100, textAlign: 'center', fontFamily: STOLZL, fontWeight: 700, fontSize: 34, color: COLORS.white, textShadow: '0 2px 10px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0,0,0,0.6)'}}>
+    <div style={{position: 'absolute', top: CAPTION_TOP, left: 100, right: 100, textAlign: 'center', fontFamily: MONTSERRAT, fontWeight: 300, fontSize: 38, color: COLORS.white, textShadow: '0 2px 10px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0,0,0,0.6)'}}>
       {PAGES[index].words.map((word, wi) => {
         const st = Math.round(word.start * fps);
         const v = interpolate(frame, [st, st + 5], [0, 1], {...clamp, easing: EASE.out});
@@ -128,7 +134,7 @@ const SoundTrack: React.FC = () => {
 export const FaceliftReel: React.FC = () => {
   const [handle] = useState(() => delayRender('Загрузка шрифтов'));
   useEffect(() => {
-    Promise.all([fontsLoaded, stolzlLoaded]).then(() => continueRender(handle));
+    Promise.all([fontsLoaded, stolzlLoaded, montLoaded]).then(() => continueRender(handle));
   }, [handle]);
   return (
     <AbsoluteFill style={{backgroundColor: '#0A0F1E'}}>
@@ -137,9 +143,9 @@ export const FaceliftReel: React.FC = () => {
 
       {/* анимаций немного, все в одном месте — по центру кадра */}
       <QuestionHook until={HOOK_END} top={ANIM_TOP - 10} />
-      <TensionKnob at={6.5} maxAt={7.94} backAt={9.58} until={11.7} top={ANIM_TOP} />
-      <Layers at={17.6} deepAt={18.58} uniqueAt={21.9} until={24.95} top={ANIM_TOP} />
-      <NotTheSame at={28.0} youAt={31.46} neAt={34.4} until={35.95} top={ANIM_TOP} />
+      <TensionKnob at={6.3} maxAt={7.72} backAt={9.34} until={11.45} top={ANIM_TOP} />
+      <Layers at={17.4} deepAt={18.34} uniqueAt={21.38} until={24.4} top={ANIM_TOP} />
+      <NotTheSame at={25.3} youAt={30.2} neAt={32.0} until={33.55} top={ANIM_TOP} />
       <Final at={FINAL_AT} top={ANIM_TOP + 30} line="ЕСТЕСТВЕННО" sub="у каждого — свой результат" />
 
       <Captions />
