@@ -54,8 +54,10 @@ export const QuestionHook: React.FC<{until: number; top: number}> = ({until, top
     <Box top={top} show={out}>
       <div style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 64, lineHeight: '72px', ...metal, opacity: Math.min(1, l1 * 2), translate: `0px ${(1 - l1) * 30}px`}}>ПОДТЯЖКА ЛИЦА</div>
       <div style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 40, lineHeight: '50px', color: COLORS.white, textShadow: '0 3px 14px rgba(0,0,0,0.7)', opacity: Math.min(1, l2 * 2), translate: `0px ${(1 - l2) * 24}px`}}>БЕЗ ЭФФЕКТА</div>
-      <div style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 72, lineHeight: '80px', ...metal, opacity: Math.min(1, l3 * 2), scale: String(0.7 + l3 * 0.3)}}>
-        МАСКИ<span style={{display: 'inline-block', rotate: `${q}deg`, transformOrigin: '50% 0%'}}>?</span>
+      {/* обёртка анимируется, а градиент — на отдельных словах: так буквы не рвутся */}
+      <div style={{display: 'flex', alignItems: 'baseline', opacity: Math.min(1, l3 * 2), scale: String(0.7 + l3 * 0.3)}}>
+        <span style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 72, lineHeight: '80px', ...metal, padding: '0 4px'}}>МАСКИ</span>
+        <span style={{display: 'inline-block', fontFamily: STOLZL, fontWeight: 700, fontSize: 72, lineHeight: '80px', color: COLORS.beige, textShadow: '0 3px 12px rgba(0,0,0,0.6)', rotate: `${q}deg`, transformOrigin: '50% 10%'}}>?</span>
       </div>
     </Box>
   );
