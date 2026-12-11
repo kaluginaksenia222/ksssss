@@ -38,7 +38,7 @@ body{width:1080px;height:1920px;background:#fff;font-family:Inter;color:var(--in
 const d=JSON.parse(decodeURIComponent(location.hash.slice(1)));const $=i=>document.getElementById(i);
 const rub=n=>n.toLocaleString('ru-RU').replace(/ /g,' ')+' ₽';
 $('k').textContent=d.kicker;$('t').innerHTML=d.title.replace('№','<span style="font-family:Inter;font-weight:500">№</span>');$('s').innerHTML=d.sub.join('<i></i>');
-$('plan').src=d.plan;$('rooms').innerHTML=d.rooms.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+$('plan').src=d.plan;$("rooms").innerHTML=d.rooms.map((r,i)=>`<div${i==0&&d.roomsFlex?` style="flex:${d.roomsFlex}"`:""}><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 $('new').textContent=rub(d.price);
 if(d.oldPrice)$('old').innerHTML=`<s>${rub(d.oldPrice)}</s><em>−${Math.round((1-d.price/d.oldPrice)*100)}%</em>`;else $('old').remove();
 $('note').textContent=d.note||'';
