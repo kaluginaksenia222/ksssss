@@ -1,29 +1,22 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <style>
-@font-face{font-family:Osw;font-weight:500;src:url(../../library/fonts/oswald-cyrillic-500-normal.woff2)}
-@font-face{font-family:Osw;font-weight:500;src:url(../../library/fonts/oswald-latin-500-normal.woff2);unicode-range:U+0000-00FF}
 @font-face{font-family:Osw;font-weight:600;src:url(../../library/fonts/oswald-cyrillic-600-normal.woff2)}
 @font-face{font-family:Osw;font-weight:600;src:url(../../library/fonts/oswald-latin-600-normal.woff2);unicode-range:U+0000-00FF}
-@font-face{font-family:Inter;font-weight:500;src:url(../../library/fonts/inter-cyrillic-500-normal.woff2)}
-:root{--red:#942928;--ink:#2B2424}
+@font-face{font-family:Osw;font-weight:700;src:url(../../library/fonts/oswald-cyrillic-700-normal.woff2)}
+@font-face{font-family:Osw;font-weight:700;src:url(../../library/fonts/oswald-latin-700-normal.woff2);unicode-range:U+0000-00FF}
+:root{--red:#93282A;--bg:#F5F3F0;--ink:#1E1A1A}
 *{margin:0;padding:0;box-sizing:border-box}
-body{width:1080px;height:1920px;background:#fff;font-family:Inter;color:var(--ink);position:relative;overflow:hidden}
-.logo{position:absolute;top:110px;left:0;right:0;text-align:center}
-.logo img{height:190px}
-.photo{position:absolute;top:390px;left:0;right:0;height:1050px;background:url(assets/photo-main.png) -255px center/auto 100% no-repeat}
-.band{position:absolute;top:1440px;left:0;right:0;bottom:0;background:var(--red);color:#fff;text-align:center;font-family:Osw}
-.start{margin-top:64px;font-weight:600;font-size:84px;letter-spacing:4px;line-height:1}
-.price{margin-top:14px;font-weight:500;font-size:56px;letter-spacing:3px;line-height:1.1}
-.price span{display:inline-block;border-bottom:3px solid rgba(255,255,255,.6);padding-bottom:4px}
-.queue{margin-top:34px;font-family:Inter;font-weight:500;font-size:26px;letter-spacing:8px;opacity:.85}
-.phone{position:absolute;bottom:70px;left:0;right:0;font-weight:500;font-size:36px;letter-spacing:3px}
+body{width:1080px;height:1920px;background:var(--bg);font-family:Osw;color:var(--ink);position:relative;overflow:hidden}
+.logo{position:absolute;top:140px;left:0;right:0;text-align:center}
+.logo img{height:235px}
+.h{position:absolute;top:440px;left:0;right:0;text-align:center;font-weight:700;font-size:104px;line-height:1.03;text-transform:uppercase}
+.plate{position:absolute;top:700px;left:106px;right:106px;height:104px;background:var(--red);color:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:46px;white-space:nowrap}
+.plate span{opacity:.8;margin:0 14px}
+.photo{position:absolute;top:860px;left:0;right:0;bottom:0;background:url(assets/photo-main.png) -300px bottom/auto 100% no-repeat}
+.photo:after{content:"";position:absolute;left:0;right:0;top:0;height:200px;background:linear-gradient(var(--bg),rgba(245,243,240,0))}
 </style></head><body>
 <div class="logo"><img src="assets/logo.png"></div>
+<div class="h">Квартиры<br>от 3 млн ₽</div>
+<div class="plate">В ПРОДАЖЕ<span>·</span>ВТОРАЯ ОЧЕРЕДЬ</div>
 <div class="photo"></div>
-<div class="band">
- <div class="start">СТАРТ ПРОДАЖ</div>
- <div class="price"><span>КВАРТИРЫ ОТ 3 МЛН ₽</span></div>
- <div class="queue">ВТОРАЯ ОЧЕРЕДЬ</div>
- <div class="phone">+7 (343) 303 99 99</div>
-</div>
 </body></html>
