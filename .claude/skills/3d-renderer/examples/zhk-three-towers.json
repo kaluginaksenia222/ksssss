@@ -1,0 +1,140 @@
+{
+ "seed": 7,
+ "texture_ppm": 28,
+ "buildings": [
+  {
+   "tower_center": [
+    0,
+    0
+   ],
+   "tower_floors": 26,
+   "slab_floors": 21,
+   "tower_style": "light",
+   "rotation": 0,
+   "tower_radius": 13.5,
+   "slab_offset": [
+    3.0,
+    -3.0
+   ]
+  },
+  {
+   "tower_center": [
+    68,
+    24
+   ],
+   "tower_floors": 26,
+   "slab_floors": 21,
+   "tower_style": "dark",
+   "rotation": 0,
+   "tower_radius": 13.5,
+   "slab_offset": [
+    3.0,
+    -3.0
+   ]
+  },
+  {
+   "tower_center": [
+    132,
+    52
+   ],
+   "tower_floors": 26,
+   "slab_floors": 21,
+   "tower_style": "dark",
+   "rotation": 0,
+   "tower_radius": 13.5,
+   "slab_offset": [
+    3.0,
+    -3.0
+   ]
+  }
+ ],
+ "landscape": {
+  "shore_y": -100,
+  "pond": true,
+  "trees": [
+   [
+    -52,
+    -118,
+    24
+   ],
+   [
+    168,
+    -120,
+    26
+   ]
+  ],
+  "tree_band": {
+   "count": 42,
+   "x": [
+    -80,
+    200
+   ],
+   "y": [
+    -50,
+    -18
+   ],
+   "h": [
+    10,
+    17
+   ]
+  },
+  "shrubs": {
+   "count": 45,
+   "x": [
+    -85,
+    200
+   ],
+   "y": [
+    -92,
+    -55
+   ],
+   "flower_share": 0.35
+  },
+  "far_trees": {
+   "count": 260,
+   "x": [
+    -320,
+    480
+   ],
+   "y": [
+    95,
+    200
+   ],
+   "h": [
+    22,
+    34
+   ]
+  }
+ },
+ "sun": {
+  "elevation": 34,
+  "azimuth": 222,
+  "strength": 5.0,
+  "sky_strength": 1.1,
+  "haze": 0.5,
+  "sky_mode": "gradient_clouds",
+  "clouds": 0.5
+ },
+ "camera": {
+  "location": [
+   64,
+   -150,
+   3.0
+  ],
+  "rotation": [
+   90,
+   0,
+   -1.0
+  ],
+  "lens": 25,
+  "shift_y": 0.2
+ },
+ "render": {
+  "size": [
+   1800,
+   1012
+  ],
+  "samples": 128,
+  "exposure": -0.3
+ }
+}
