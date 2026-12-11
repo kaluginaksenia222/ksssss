@@ -1,0 +1,45 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
+@font-face{font-family:Osw;font-weight:600;src:url(../../library/fonts/oswald-cyrillic-600-normal.woff2)}
+@font-face{font-family:Osw;font-weight:600;src:url(../../library/fonts/oswald-latin-600-normal.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:Inter;font-weight:400;src:url(../../library/fonts/inter-cyrillic-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:400;src:url(../../library/fonts/inter-latin-400-normal.woff2);unicode-range:U+0000-00FF}
+@font-face{font-family:Inter;font-weight:500;src:url(../../library/fonts/inter-cyrillic-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(../../library/fonts/inter-latin-500-normal.woff2);unicode-range:U+0000-00FF}
+:root{--red:#93282A;--pink:#F6E1E1;--grey:#8A8382;--ink:#3A3434;--line:#ECE6E4}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;background:#fff;font-family:Inter;color:var(--ink);position:relative;overflow:hidden}
+.logo{position:absolute;top:90px;left:0;right:0;text-align:center}.logo img{height:150px}
+.head{position:absolute;top:310px;left:0;right:0;text-align:center}
+.k{font-size:26px;font-weight:500;letter-spacing:6px;color:var(--grey);text-transform:uppercase}
+.t{margin-top:14px;font-family:Osw;font-weight:600;font-size:76px;line-height:1;color:var(--red);text-transform:uppercase}
+.s{margin-top:16px;font-size:30px;color:var(--grey)}
+.s i{display:inline-block;width:2px;height:26px;background:var(--line);margin:0 18px;vertical-align:-4px}
+.plan{position:absolute;top:560px;left:100px;right:100px;height:760px;display:flex;align-items:center;justify-content:center}
+.plan img{max-width:880px;max-height:740px}
+.rooms{position:absolute;top:1360px;left:100px;right:100px;display:flex;border-top:2px solid var(--line);border-bottom:2px solid var(--line);padding:24px 0}
+.rooms div{flex:1;text-align:center}.rooms div+div{border-left:2px solid var(--line)}
+.rooms span{display:block;font-size:20px;letter-spacing:3px;color:var(--grey);text-transform:uppercase}
+.rooms b{display:block;margin-top:8px;font-size:30px;font-weight:500;white-space:nowrap}
+.price{position:absolute;top:1530px;left:0;right:0;text-align:center}
+.new{font-family:Osw;font-weight:600;font-size:96px;line-height:1;color:var(--red)}
+.old{margin-top:16px;font-size:30px;color:var(--grey)}
+.old s{text-decoration-thickness:2px}
+.old em{font-style:normal;display:inline-block;margin-left:14px;background:var(--pink);color:var(--red);font-weight:500;padding:4px 12px;border-radius:6px}
+.note{margin-top:14px;font-size:28px;color:var(--grey)}
+.phone{position:absolute;bottom:70px;left:0;right:0;text-align:center;font-family:Osw;font-weight:600;font-size:34px;letter-spacing:2px;color:var(--red)}
+</style></head><body>
+<div class="logo"><img src="assets/logo.png"></div>
+<div class="head"><div class="k" id="k"></div><div class="t" id="t"></div><div class="s" id="s"></div></div>
+<div class="plan"><img id="plan"></div>
+<div class="rooms" id="rooms"></div>
+<div class="price"><div class="new" id="new"></div><div class="old" id="old"></div><div class="note" id="note"></div></div>
+<div class="phone">+7 (343) 303 99 99</div>
+<script>
+const d=JSON.parse(decodeURIComponent(location.hash.slice(1)));const $=i=>document.getElementById(i);
+const rub=n=>n.toLocaleString('ru-RU').replace(/ /g,' ')+' ₽';
+$('k').textContent=d.kicker;$('t').innerHTML=d.title.replace('№','<span style="font-family:Inter;font-weight:500">№</span>');$('s').innerHTML=d.sub.join('<i></i>');
+$('plan').src=d.plan;$('rooms').innerHTML=d.rooms.map(r=>`<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+$('new').textContent=rub(d.price);
+if(d.oldPrice)$('old').innerHTML=`<s>${rub(d.oldPrice)}</s><em>−${Math.round((1-d.price/d.oldPrice)*100)}%</em>`;else $('old').remove();
+$('note').textContent=d.note||'';
+</script></body></html>
