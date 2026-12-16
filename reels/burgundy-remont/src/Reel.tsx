@@ -31,7 +31,7 @@ const T = {
   punch2: [18.84, 20.12],
   circleA: [26.4, 29.24],
   paint: [29.5, 33.6],
-  sticker: [33.6, 36.3],
+  sticker: [33.6, 35.05], // в исходнике с 35.07 по 37.53 вшита картинка спальни на груди — её закрывает PinCard
   bedroom: [41.6, 44.4],
   zoomOut2: [50.1, 54.34],
   circleB: [56.0, 99],
@@ -273,6 +273,27 @@ const BurgundyCollage: React.FC<{t: number}> = ({t}) => {
   );
 };
 
+// ---------- картинка с Pinterest: за спиной в стикере, потом садится на грудь ----------
+const PinCard: React.FC<{t: number}> = ({t}) => {
+  if (t < 33.8 || t > 37.75) return null;
+  const p = pop(t, 33.85, 0.4);
+  const m = ramp(t, 34.95, 35.06, out); // переезд на грудь — к кадру, где в исходнике появляется своя вставка
+  const o = ramp(t, 37.54, 37.72);
+  const lerp = (a: number, b: number) => a + (b - a) * m;
+  const x = lerp(210, 248), y = lerp(190, 1200), w = lerp(660, 585), h = lerp(825, 590), rot = lerp(-3, -2);
+  return (
+    <div
+      style={{
+        position: 'absolute', left: x, top: y, width: w, height: h, background: C.cream, padding: 10, borderRadius: 14, boxSizing: 'border-box',
+        transform: `translateY(${(1 - p) * 120 + o * 300}px) rotate(${rot + (1 - p) * -6}deg) scale(${0.85 + 0.15 * p})`,
+        opacity: Math.min(1, p * 1.5) * (1 - o), filter: `blur(${(1 - Math.min(p, 1)) * 8}px)`, boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
+      }}
+    >
+      <Img src={staticFile('bedroom.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8}} />
+    </div>
+  );
+};
+
 // ---------- сб / вс ----------
 const Weekend: React.FC<{t: number}> = ({t}) => {
   if (t < 39.9 || t > 41.9) return null;
@@ -384,8 +405,8 @@ const SFX: [number, string, number][] = [
   [10.6, 'whoosh', 0.22], [13.7, 'whoosh', 0.3],
   [14.9, 'tick', 0.2], [16.0, 'tick', 0.2], [16.94, 'tick', 0.2], [17.62, 'tick', 0.2], [18.64, 'tick', 0.2],
   [18.84, 'whoosh', 0.25], [26.4, 'whoosh', 0.32], [27.0, 'pop', 0.3], [27.5, 'pop', 0.3], [28.22, 'pop', 0.3],
-  [28.6, 'shimmer', 0.25], [29.2, 'whoosh', 0.3], [30.0, 'whoosh', 0.2], [33.55, 'whoosh', 0.3], [34.38, 'pop', 0.3],
-  [36.25, 'whoosh', 0.25], [40.02, 'pop', 0.25], [40.58, 'pop', 0.25], [41.6, 'shimmer', 0.25],
+  [28.6, 'shimmer', 0.25], [29.2, 'whoosh', 0.3], [30.0, 'whoosh', 0.2], [33.55, 'whoosh', 0.3], [33.85, 'pop', 0.3],
+  [34.95, 'whoosh', 0.25], [40.02, 'pop', 0.25], [40.58, 'pop', 0.25], [41.6, 'shimmer', 0.25],
   [45.44, 'pop', 0.3], [46.96, 'pop', 0.3], [48.28, 'pop', 0.3], [50.1, 'whoosh', 0.28], [51.92, 'impact', 0.18],
   [54.3, 'whoosh', 0.28], [56.0, 'whoosh', 0.3],
 ];
@@ -447,7 +468,7 @@ export const Reel: React.FC = () => {
 
       {L.mode === 'sticker' && (
         <>
-          <Card src="bedroom.jpg" t={t} at={34.38} x={210} y={190} w={660} h={825} rot={-3} />
+          <PinCard t={t} />
           <AbsoluteFill style={{transform: `scale(${stScale})`, transformOrigin: '50% 100%'}}>
             <Person frame={frame} outline={stIn} />
           </AbsoluteFill>
@@ -455,6 +476,7 @@ export const Reel: React.FC = () => {
         </>
       )}
 
+      {t >= T.sticker[1] && <PinCard t={t} />}
       <BurgundyCollage t={t} />
       <ForeverTitle t={t} />
       {inside(t, T.circleB) && <Cycle t={t} />}
