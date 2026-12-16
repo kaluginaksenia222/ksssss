@@ -471,7 +471,8 @@ export const Reel: React.FC = () => {
 
       <TopBar t={t} dark={L.bg === C.cream} />
 
-      <Audio src={staticFile('source.mp4')} />
+      {/* голос — из первого исходника: в «чистом» (без вшитой картинки) звук пережат и звучит как робот */}
+      <Audio src={staticFile('source_v1.mp4')} />
       <Audio src={staticFile('music/calm_pad.wav')} loop volume={(f) => 0.16 * interpolate(f, [0, 20, 1740, 1760], [0, 1, 1, 0], clamp)} />
       {SFX.map(([at, name, v], i) => (
         <Sequence key={i} from={Math.round(at * FPS)} durationInFrames={40}>
