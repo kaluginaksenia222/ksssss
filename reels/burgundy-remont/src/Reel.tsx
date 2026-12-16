@@ -13,6 +13,7 @@ import {
   useCurrentFrame,
 } from 'remotion';
 import {C, F, fontsLoaded} from './fonts';
+import {FACE_AT} from './face';
 import {PAGES} from './transcript';
 
 // Монтаж «Ремонт и бургунди» в стиле «Говорящая голова с приёмами».
@@ -22,6 +23,10 @@ const FPS = 30;
 const W = 1080;
 const H = 1920;
 const FACE = {x: 570, y: 900}; // лицо в кадре 1080×1920
+// Безопасная зона рилс (шаблон library/design/reels-safe-zone.png, 720×1280 → ×1.5):
+// всё наше оформление — внутри. Ниже 1095 px справа зона уже (кнопки Instagram).
+const SAFE = {left: 50, right: 1035, top: 225, bottom: 1552, notchY: 1095, notchRight: 950};
+const safeRight = (yBottom: number) => (yBottom > SAFE.notchY ? SAFE.notchRight : SAFE.right);
 
 // Отрезки, для которых есть вырезка героини (public/cut) — см. scripts/cutouts.py
 const T = {
@@ -31,7 +36,7 @@ const T = {
   punch2: [18.84, 20.12],
   circleA: [26.4, 29.24],
   paint: [29.5, 33.6],
-  sticker: [33.6, 35.05], // в исходнике с 35.07 по 37.53 вшита картинка спальни на груди — её закрывает PinCard
+  sticker: [33.6, 37.55], // с 35.07 по 37.53 в исходнике вшита картинка — в маске она часть героини (scripts/patch_rect.py)
   bedroom: [41.6, 44.4],
   zoomOut2: [50.1, 54.34],
   circleB: [56.0, 99],
@@ -51,8 +56,10 @@ const win = (t: number, a: number, b: number, fade = 0.15) =>
 const pad = (f: number) => String(f).padStart(4, '0');
 
 // ---------- раскладка кадра во времени ----------
-type Layout = {scale: number; tx: number; ty: number; r: number; round: number; bg: string; mode: 'full' | 'circle' | 'sticker'};
-const layout = (t: number): Layout => {
+type Layout = {scale: number; tx: number; ty: number; r: number; round: number; bg: string; mode: 'full' | 'circle' | 'sticker'; cx: number; cy: number};
+const layout = (t: number, frame: number): Layout => {
+  // центр лица: в кругах — по детектору лица (src/face.ts), иначе — средний
+  const [cx, cy] = FACE_AT[frame] ?? [FACE.x, FACE.y];
   let scale = 1, tx = 0, ty = 0, r = 1400, round = 0, bg = C.ink;
   let mode: Layout['mode'] = 'full';
   // лёгкие «удары» крупностью
@@ -75,31 +82,33 @@ const layout = (t: number): Layout => {
   // круг на бургунди
   for (const [a, b, rr] of [[T.circleA[0], T.circleA[1], 300], [T.circleB[0], T.circleB[1], 330]] as const) {
     if (inside(t, [a, b])) {
-      const p = ramp(t, a, a + 0.6) * (1 - ramp(t, b - 0.2, b, out));
-      r = 1400 - (1400 - rr) * p;
-      tx += (540 - FACE.x) * p;
-      ty += (rr === 300 ? 860 - FACE.y : 900 - FACE.y) * p;
+      // без шторки-полукруга: круг сразу выскакивает из маленького
+      r = rr;
+      tx += 540 - cx;
+      ty += (rr === 300 ? 860 : 900) - cy;
+      scale *= 0.35 + 0.65 * pop(t, a, 0.38);
       bg = C.burgundy;
-      if (p > 0.5) mode = 'circle';
+      mode = 'circle';
     }
   }
   if (inside(t, T.sticker)) {
     bg = C.burgundy;
     mode = 'sticker';
   }
-  return {scale, tx, ty, r, round, bg, mode};
+  return {scale, tx, ty, r, round, bg, mode, cx, cy};
 };
 
 // ---------- субтитры: 2 строки, караоке ----------
 // где субтитры прячем: слова уже показаны графикой (перечёркнутый список)
-const CAPTION_OFF: [number, number][] = [[14.5, 18.84], [28.4, 29.24], [45.28, 49.42]];
+const CAPTION_OFF: [number, number][] = [[14.5, 18.84], [45.28, 49.42]];
 const capWidth = (t: number) => {
   const page = PAGES.find((p, i) => t >= p.s - 0.05 && t < (PAGES[i + 1]?.s ?? p.e + 0.6));
   if (!page) return 0;
-  return Math.max(...page.lines.map((l) => l.map((w) => w.t).join(' ').length)) * 20;
+  return Math.max(...page.lines.map((l) => l.map((w) => w.t).join(' ').length)) * 23 + 12;
 };
-const SideCaptions: React.FC<{t: number; x?: number; y?: number}> = ({t, x = 770, y = 1090}) => (
-  <div style={{position: 'absolute', left: Math.min(x, W - 44 - capWidth(t)), top: y}}>
+// сбоку от лица; правый край — по безопасной зоне (две строки ≈ 84 px)
+const SideCaptions: React.FC<{t: number; x?: number; y?: number}> = ({t, x = 770, y = 1008}) => (
+  <div style={{position: 'absolute', left: Math.min(x, safeRight(y + 84) - capWidth(t)), top: y}}>
     <Captions t={t} />
   </div>
 );
@@ -183,31 +192,6 @@ const HookSub: React.FC<{t: number}> = ({t}) => {
   );
 };
 
-// ---------- «3 года» ----------
-const YearsStamp: React.FC<{t: number}> = ({t}) => {
-  const p = pop(t, 7.38);
-  const o = 1 - ramp(t, 10.35, 10.6);
-  if (t < 7.3 || t > 10.6) return null;
-  const second = t >= 8.92;
-  return (
-    <div style={{position: 'absolute', left: 70, top: 1130, width: 210, textAlign: 'center', opacity: o}}>
-      <div
-        style={{
-          width: 170, height: 170, margin: '0 auto', borderRadius: 999, background: C.burgundy,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          transform: `scale(${p}) rotate(${(1 - p) * -40}deg)`, filter: `blur(${(1 - Math.min(p, 1)) * 6}px)`,
-          boxShadow: '0 14px 40px rgba(0,0,0,0.35)',
-        }}
-      >
-        <span style={{fontFamily: F.serif, fontStyle: 'italic', fontSize: 120, color: C.cream, lineHeight: 1, marginTop: -8}}>3</span>
-      </div>
-      <div style={{fontFamily: F.body, fontSize: 30, letterSpacing: '-0.04em', color: C.white, marginTop: 12, textShadow: '0 2px 10px rgba(0,0,0,0.5)', opacity: ramp(t, 7.6, 7.8)}}>
-        {second ? 'года ремонта' : 'года в доме'}
-      </div>
-    </div>
-  );
-};
-
 // ---------- «не нравится»: слова перечёркиваются ----------
 const DISLIKE: [string, number][] = [['стены', 14.6], ['потолки', 15.7], ['шторы', 16.64], ['тумбочки', 17.32], ['цвета', 18.34]];
 const DislikeList: React.FC<{t: number}> = ({t}) => {
@@ -239,6 +223,7 @@ const DislikeList: React.FC<{t: number}> = ({t}) => {
 };
 
 // ---------- коллаж на бургунди ----------
+// карточка-фото
 const Card: React.FC<{src: string; t: number; at: number; x: number; y: number; w: number; h: number; rot: number; out?: number}> = ({src, t, at, x, y, w, h, rot, out: outAt = 999}) => {
   const p = pop(t, at, 0.4);
   const o = ramp(t, outAt, outAt + 0.2);
@@ -260,33 +245,26 @@ const Card: React.FC<{src: string; t: number; at: number; x: number; y: number; 
 
 const BurgundyCollage: React.FC<{t: number}> = ({t}) => {
   if (t < 26.8 || t > 29.6) return null;
-  const s = ramp(t, 28.62, 29.0, out) * (1 - ramp(t, 29.24, 29.4));
   return (
     <>
-      <Card src="kitchen.jpg" t={t} at={27.0} x={46} y={250} w={300} h={400} rot={-7} out={29.24} />
-      <Card src="dining.jpg" t={t} at={27.5} x={736} y={300} w={300} h={378} rot={6} out={29.24} />
-      <Card src="bedroom.jpg" t={t} at={28.22} x={340} y={1300} w={400} h={500} rot={-3} out={29.24} />
-      <div style={{position: 'absolute', top: 150, width: W, textAlign: 'center', opacity: s, transform: `scale(${0.9 + 0.1 * s})`}}>
-        <div style={{fontFamily: F.script, fontSize: 130, color: C.cream, lineHeight: 1}}>бургунди</div>
-      </div>
+      <Card src="kitchen.jpg" t={t} at={27.0} x={78} y={262} w={290} h={386} rot={-7} out={29.24} />
+      <Card src="dining.jpg" t={t} at={27.5} x={700} y={290} w={290} h={366} rot={6} out={29.24} />
+      <Card src="bedroom.jpg" t={t} at={28.22} x={310} y={1192} w={460} h={330} rot={-3} out={29.24} />
     </>
   );
 };
 
 // ---------- картинка с Pinterest: за спиной в стикере, потом садится на грудь ----------
 const PinCard: React.FC<{t: number}> = ({t}) => {
-  if (t < 33.8 || t > 37.75) return null;
+  if (t < 33.8 || t > 35.15) return null;
   const p = pop(t, 33.85, 0.4);
-  const m = ramp(t, 34.95, 35.06, out); // переезд на грудь — к кадру, где в исходнике появляется своя вставка
-  const o = ramp(t, 37.54, 37.72);
-  const lerp = (a: number, b: number) => a + (b - a) * m;
-  const x = lerp(210, 248), y = lerp(190, 1200), w = lerp(660, 585), h = lerp(825, 590), rot = lerp(-3, -2);
+  const g = ramp(t, 34.9, 35.07); // уходит вниз к героине — там появляется её картинка из исходника
   return (
     <div
       style={{
-        position: 'absolute', left: x, top: y, width: w, height: h, background: C.cream, padding: 10, borderRadius: 14, boxSizing: 'border-box',
-        transform: `translateY(${(1 - p) * 120 + o * 300}px) rotate(${rot + (1 - p) * -6}deg) scale(${0.85 + 0.15 * p})`,
-        opacity: Math.min(1, p * 1.5) * (1 - o), filter: `blur(${(1 - Math.min(p, 1)) * 8}px)`, boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
+        position: 'absolute', left: 225, top: 240, width: 630, height: 790, background: C.cream, padding: 10, borderRadius: 14, boxSizing: 'border-box',
+        transform: `translateY(${(1 - p) * 120 + g * 420}px) rotate(${-3 + (1 - p) * -6}deg) scale(${(0.85 + 0.15 * p) * (1 - 0.45 * g)})`,
+        opacity: Math.min(1, p * 1.5) * (1 - g), filter: `blur(${(1 - Math.min(p, 1)) * 8 + g * 6}px)`, boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
       }}
     >
       <Img src={staticFile('bedroom.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8}} />
@@ -356,7 +334,7 @@ const ForeverTitle: React.FC<{t: number}> = ({t}) => {
   const l2 = ramp(t, 53.42, 53.8, out);
   const style = (p: number): React.CSSProperties => ({transform: `translateY(${(1 - p) * 40}px)`, opacity: p, filter: `blur(${(1 - p) * 8}px)`});
   return (
-    <div style={{position: 'absolute', top: 210, width: W, textAlign: 'center', opacity: o, fontFamily: F.caps, fontWeight: 600, fontSize: 104, lineHeight: 0.95, color: C.burgundy}}>
+    <div style={{position: 'absolute', top: 280, width: W, textAlign: 'center', opacity: o, fontFamily: F.caps, fontWeight: 600, fontSize: 104, lineHeight: 0.95, color: C.burgundy}}>
       <div style={style(l1)}>РЕМОНТ ОДИН РАЗ</div>
       <div style={style(l2)}>
         <span style={{fontFamily: F.script, fontWeight: 400, fontSize: 96, marginRight: 18}}>и</span>НА ВСЮ ЖИЗНЬ
@@ -392,7 +370,7 @@ const TopBar: React.FC<{t: number; dark: boolean}> = ({t, dark}) => {
   const color = dark ? C.burgundy : C.white;
   const st: React.CSSProperties = {fontFamily: F.body, fontSize: 24, letterSpacing: '-0.04em', color, textShadow: dark ? 'none' : '0 1px 8px rgba(0,0,0,0.35)'};
   return (
-    <div style={{position: 'absolute', top: 116, left: 70, right: 70, display: 'flex', justifyContent: 'space-between', opacity: p}}>
+    <div style={{position: 'absolute', top: SAFE.top + 14, left: SAFE.left + 24, right: W - SAFE.right + 24, display: 'flex', justifyContent: 'space-between', opacity: p}}>
       <span style={st}>а как у вас? пишите в комментариях</span>
       <span style={st}>ремонт · 2026</span>
     </div>
@@ -401,14 +379,15 @@ const TopBar: React.FC<{t: number; dark: boolean}> = ({t, dark}) => {
 
 // ---------- звук ----------
 const SFX: [number, string, number][] = [
-  [0.08, 'whoosh', 0.35], [0.4, 'impact', 0.3], [7.38, 'pop', 0.35],
-  [10.6, 'whoosh', 0.22], [13.7, 'whoosh', 0.3],
-  [14.9, 'tick', 0.2], [16.0, 'tick', 0.2], [16.94, 'tick', 0.2], [17.62, 'tick', 0.2], [18.64, 'tick', 0.2],
-  [18.84, 'whoosh', 0.25], [26.4, 'whoosh', 0.32], [27.0, 'pop', 0.3], [27.5, 'pop', 0.3], [28.22, 'pop', 0.3],
-  [28.6, 'shimmer', 0.25], [29.2, 'whoosh', 0.3], [30.0, 'whoosh', 0.2], [33.55, 'whoosh', 0.3], [33.85, 'pop', 0.3],
-  [34.95, 'whoosh', 0.25], [40.02, 'pop', 0.25], [40.58, 'pop', 0.25], [41.6, 'shimmer', 0.25],
-  [45.44, 'pop', 0.3], [46.96, 'pop', 0.3], [48.28, 'pop', 0.3], [50.1, 'whoosh', 0.28], [51.92, 'impact', 0.18],
-  [54.3, 'whoosh', 0.28], [56.0, 'whoosh', 0.3],
+  [0.08, 'whoosh', 0.35], [0.4, 'impact', 0.3],
+  [10.6, 'whoosh', 0.22], [13.7, 'whoosh', 0.3], [18.84, 'whoosh', 0.25],
+  // голова в кружок и картинки — клик мышкой (library/sfx/mouse_click.wav)
+  [26.4, 'mouse_click', 0.3], [27.0, 'mouse_click', 0.26], [27.5, 'mouse_click', 0.26], [28.22, 'mouse_click', 0.26],
+  [29.2, 'whoosh', 0.3], [30.0, 'whoosh', 0.2], [33.55, 'whoosh', 0.3], [33.85, 'pop', 0.3], [37.5, 'whoosh', 0.25],
+  [40.02, 'pop', 0.25], [40.58, 'pop', 0.25], [41.6, 'shimmer', 0.25],
+  // перечисление покупок — клик клавиатуры (library/sfx/keyboard_click.wav)
+  [45.44, 'keyboard_click', 0.3], [46.96, 'keyboard_click', 0.3], [48.28, 'keyboard_click', 0.3],
+  [50.1, 'whoosh', 0.28], [51.92, 'impact', 0.18], [54.3, 'whoosh', 0.28], [56.0, 'whoosh', 0.3],
 ];
 
 export const Reel: React.FC = () => {
@@ -419,7 +398,7 @@ export const Reel: React.FC = () => {
 
   const frame = useCurrentFrame();
   const t = frame / FPS;
-  const L = layout(t);
+  const L = layout(t, frame);
 
   const cutHook = t < 3.85;
   const paintOn = inside(t, T.paint);
@@ -443,12 +422,13 @@ export const Reel: React.FC = () => {
         <AbsoluteFill
           style={{
             transform: `translate(${L.tx}px, ${L.ty}px) scale(${L.scale})`,
-            clipPath: L.r < 1390 ? `circle(${L.r}px at ${FACE.x}px ${FACE.y}px)` : undefined,
+            clipPath: L.r < 1390 ? `circle(${L.r}px at ${L.cx}px ${L.cy}px)` : undefined,
+            transformOrigin: L.mode === 'circle' ? `${L.cx}px ${L.cy}px` : '50% 50%',
             borderRadius: L.round,
             overflow: 'hidden',
           }}
         >
-          <OffthreadVideo src={staticFile('source.mp4')} style={{width: W, height: H}} />
+          <OffthreadVideo src={staticFile('source.mp4')} muted style={{width: W, height: H}} />
           {paintP > 0 && (
             <AbsoluteFill style={{background: C.paint, mixBlendMode: 'multiply', clipPath: `inset(0 ${100 - paintP * 100}% 0 0)`}} />
           )}
@@ -458,11 +438,10 @@ export const Reel: React.FC = () => {
           {cutHook && <HookTitle t={t} />}
           {showPerson && <Person frame={frame} />}
           {cutHook && <HookSub t={t} />}
-          <YearsStamp t={t} />
           <DislikeList t={t} />
           <Weekend t={t} />
           <Todo t={t} />
-          {!capColorCanvas && <SideCaptions t={t} />}
+          {!capColorCanvas && L.scale < 0.999 && <SideCaptions t={t} />}
         </AbsoluteFill>
       )}
 
@@ -472,23 +451,24 @@ export const Reel: React.FC = () => {
           <AbsoluteFill style={{transform: `scale(${stScale})`, transformOrigin: '50% 100%'}}>
             <Person frame={frame} outline={stIn} />
           </AbsoluteFill>
-          <SideCaptions t={t} x={790} y={1250} />
+          <SideCaptions t={t} x={760} y={1040} />
         </>
       )}
 
-      {t >= T.sticker[1] && <PinCard t={t} />}
+      {L.mode === 'full' && L.scale >= 0.999 && <SideCaptions t={t} />}
       <BurgundyCollage t={t} />
       <ForeverTitle t={t} />
       {inside(t, T.circleB) && <Cycle t={t} />}
 
       {capColorCanvas && (
-        <div style={{position: 'absolute', top: circleY + circleR + (inside(t, T.circleB) ? 110 : 40), width: W}}>
-          <Captions t={t} color={C.cream} align="center" size={42} />
+        <div style={{position: 'absolute', top: inside(t, T.circleB) ? circleY + circleR + 110 : circleY + circleR - 92, width: W}}>
+          <Captions t={t} color={inside(t, T.circleB) ? C.cream : C.white} align="center" size={inside(t, T.circleB) ? 42 : 36} />
         </div>
       )}
 
       <TopBar t={t} dark={L.bg === C.cream} />
 
+      <Audio src={staticFile('source.mp4')} />
       <Audio src={staticFile('music/calm_pad.wav')} loop volume={(f) => 0.16 * interpolate(f, [0, 20, 1740, 1760], [0, 1, 1, 0], clamp)} />
       {SFX.map(([at, name, v], i) => (
         <Sequence key={i} from={Math.round(at * FPS)} durationInFrames={40}>
