@@ -39,7 +39,6 @@ const T = {
   sticker: [33.6, 36.3], // «увидела эту картинку на Pinterest» — героиня наклейкой перед фото (исходник без вшитой картинки)
   bedroom: [41.6, 44.4],
   zoomOut2: [50.1, 54.34],
-  circleB: [56.0, 99],
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -80,12 +79,12 @@ const layout = (t: number, frame: number): Layout => {
     bg = C.cream;
   }
   // круг на бургунди
-  for (const [a, b, rr] of [[T.circleA[0], T.circleA[1], 300], [T.circleB[0], T.circleB[1], 330]] as const) {
+  for (const [a, b, rr] of [[T.circleA[0], T.circleA[1], 300]] as const) {
     if (inside(t, [a, b])) {
       // без шторки-полукруга: круг сразу выскакивает из маленького
       r = rr;
       tx += 540 - cx;
-      ty += (rr === 300 ? 860 : 900) - cy;
+      ty += 860 - cy;
       scale *= 0.35 + 0.65 * pop(t, a, 0.38);
       bg = C.burgundy;
       mode = 'circle';
@@ -346,27 +345,6 @@ const ForeverTitle: React.FC<{t: number}> = ({t}) => {
   );
 };
 
-// ---------- «круговорот»: кольцо слов вокруг круга ----------
-const Cycle: React.FC<{t: number}> = ({t}) => {
-  if (t < 56.5) return null;
-  const p = ramp(t, 56.7, 57.1, out);
-  const R = 395;
-  const words = 'РЕМОНТ · ТРАТЫ · ДЕНЬГИ · '.repeat(3);
-  return (
-    <svg width={W} height={H} style={{position: 'absolute', opacity: p}}>
-      <defs>
-        <path id="ring" d={`M ${540 - R} 900 a ${R} ${R} 0 1 1 ${2 * R} 0 a ${R} ${R} 0 1 1 ${-2 * R} 0`} />
-      </defs>
-      <g transform={`rotate(${(t - 56.7) * 26} 540 900)`}>
-        <text fontFamily={F.caps} fontWeight={600} fontSize={40} fill={C.cream} letterSpacing="2">
-          <textPath href="#ring" textLength={2 * Math.PI * R - 10}>{words}</textPath>
-        </text>
-      </g>
-      <circle cx={540} cy={900} r={350} fill="none" stroke={C.cream} strokeOpacity={0.35} strokeWidth={2} strokeDasharray="4 12" transform={`rotate(${-(t - 56.7) * 18} 540 900)`} />
-    </svg>
-  );
-};
-
 // ---------- верхняя строка ----------
 const TopBar: React.FC<{t: number; dark: boolean}> = ({t, dark}) => {
   const p = ramp(t, 3.8, 4.2, out);
@@ -390,7 +368,7 @@ const SFX: [number, string, number][] = [
   [40.02, 'pop', 0.25], [40.58, 'pop', 0.25], [41.6, 'shimmer', 0.25],
   // перечисление покупок — клик клавиатуры (library/sfx/keyboard_click.wav)
   [45.44, 'keyboard_click', 0.3], [46.96, 'keyboard_click', 0.3], [48.28, 'keyboard_click', 0.3],
-  [50.1, 'whoosh', 0.28], [51.92, 'impact', 0.18], [54.3, 'whoosh', 0.28], [56.0, 'whoosh', 0.3],
+  [50.1, 'whoosh', 0.28], [51.92, 'impact', 0.18], [54.3, 'whoosh', 0.28],
 ];
 
 export const Reel: React.FC = () => {
@@ -416,8 +394,8 @@ export const Reel: React.FC = () => {
   const stScale = 1 - 0.22 * stIn;
 
   const capColorCanvas = L.mode === 'circle';
-  const circleR = inside(t, T.circleB) ? 330 : 300;
-  const circleY = inside(t, T.circleB) ? 900 : 860;
+  const circleR = 300;
+  const circleY = 860;
 
   return (
     <AbsoluteFill style={{background: L.bg, overflow: 'hidden'}}>
@@ -461,11 +439,10 @@ export const Reel: React.FC = () => {
       {L.mode === 'full' && L.scale >= 0.999 && <SideCaptions t={t} />}
       <BurgundyCollage t={t} />
       <ForeverTitle t={t} />
-      {inside(t, T.circleB) && <Cycle t={t} />}
 
       {capColorCanvas && (
-        <div style={{position: 'absolute', top: inside(t, T.circleB) ? circleY + circleR + 110 : circleY + circleR - 92, width: W}}>
-          <Captions t={t} color={inside(t, T.circleB) ? C.cream : C.white} align="center" size={inside(t, T.circleB) ? 42 : 36} />
+        <div style={{position: 'absolute', top: circleY + circleR - 92, width: W}}>
+          <Captions t={t} color={C.white} align="center" size={36} />
         </div>
       )}
 

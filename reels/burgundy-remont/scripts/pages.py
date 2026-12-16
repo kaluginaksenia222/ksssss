@@ -30,7 +30,10 @@ for i, w in enumerate(words):
         pages.append(cur); cur = []
 out = []
 for p in pages:
-    n = len(p); k = (n + 1) // 2
+    n = len(p)
+    # делим на 2 строки так, чтобы самая длинная была покороче (субтитры сбоку от лица)
+    L = lambda ws: len(' '.join(w['t'] for w in ws))
+    k = min(range(1, n + 1), key=lambda k: (max(L(p[:k]), L(p[k:]) if p[k:] else 0), -k)) if n > 1 else 1
     if n == 2 and min(len(p[0]['t']), len(p[1]['t'])) <= 2: k = 2
     lines = [p[:k], p[k:]]
     out.append({'s': p[0]['s'], 'e': p[-1]['e'],
