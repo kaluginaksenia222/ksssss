@@ -36,7 +36,7 @@ const T = {
   punch2: [18.84, 20.12],
   circleA: [26.4, 29.24],
   paint: [29.5, 33.6],
-  sticker: [33.6, 37.55], // с 35.07 по 37.53 в исходнике вшита картинка — в маске она часть героини (scripts/patch_rect.py)
+  sticker: [33.6, 36.3], // «увидела эту картинку на Pinterest» — героиня наклейкой перед фото (исходник без вшитой картинки)
   bedroom: [41.6, 44.4],
   zoomOut2: [50.1, 54.34],
   circleB: [56.0, 99],
@@ -101,8 +101,10 @@ const layout = (t: number, frame: number): Layout => {
 // ---------- субтитры: 2 строки, караоке ----------
 // где субтитры прячем: слова уже показаны графикой (перечёркнутый список)
 const CAPTION_OFF: [number, number][] = [[14.5, 18.84], [45.28, 49.42]];
+const findPage = (t: number) =>
+  PAGES.find((p, i) => t >= p.s - 0.05 && t < (PAGES[i + 1]?.s ?? p.e + 0.6) - 0.05 && t < p.e + 0.9);
 const capWidth = (t: number) => {
-  const page = PAGES.find((p, i) => t >= p.s - 0.05 && t < (PAGES[i + 1]?.s ?? p.e + 0.6));
+  const page = findPage(t);
   if (!page) return 0;
   return Math.max(...page.lines.map((l) => l.map((w) => w.t).join(' ').length)) * 23 + 12;
 };
@@ -114,7 +116,7 @@ const SideCaptions: React.FC<{t: number; x?: number; y?: number}> = ({t, x = 770
 );
 const Captions: React.FC<{t: number; color?: string; align?: 'left' | 'center'; size?: number}> = ({t, color = C.white, align = 'left', size = 40}) => {
   if (CAPTION_OFF.some(([a, b]) => t >= a && t < b)) return null;
-  const page = PAGES.find((p, i) => t >= p.s - 0.05 && t < (PAGES[i + 1]?.s ?? p.e + 0.6) - 0.05 && t < p.e + 0.9);
+  const page = findPage(t);
   if (!page) return null;
   const k = ramp(t, page.s - 0.05, page.s + 0.08, out);
   return (
@@ -256,15 +258,16 @@ const BurgundyCollage: React.FC<{t: number}> = ({t}) => {
 
 // ---------- картинка с Pinterest: за спиной в стикере, потом садится на грудь ----------
 const PinCard: React.FC<{t: number}> = ({t}) => {
-  if (t < 33.8 || t > 35.15) return null;
+  if (t < 33.8 || t >= T.sticker[1]) return null;
   const p = pop(t, 33.85, 0.4);
-  const g = ramp(t, 34.9, 35.07); // уходит вниз к героине — там появляется её картинка из исходника
+  const g = 0;
+  const drift = ramp(t, 33.85, T.sticker[1], Easing.linear); // медленный наезд на фото
   return (
     <div
       style={{
-        position: 'absolute', left: 225, top: 240, width: 630, height: 790, background: C.cream, padding: 10, borderRadius: 14, boxSizing: 'border-box',
-        transform: `translateY(${(1 - p) * 120 + g * 420}px) rotate(${-3 + (1 - p) * -6}deg) scale(${(0.85 + 0.15 * p) * (1 - 0.45 * g)})`,
-        opacity: Math.min(1, p * 1.5) * (1 - g), filter: `blur(${(1 - Math.min(p, 1)) * 8 + g * 6}px)`, boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
+        position: 'absolute', left: 252, top: 300, width: 576, height: 720, background: C.cream, padding: 10, borderRadius: 14, boxSizing: 'border-box',
+        transform: `translateY(${(1 - p) * 120}px) rotate(${-3 + (1 - p) * -6 + drift * 1.5}deg) scale(${(0.85 + 0.15 * p) * (1 + 0.04 * drift)})`,
+        opacity: Math.min(1, p * 1.5) * (1 - g), filter: `blur(${(1 - Math.min(p, 1)) * 8}px)`, boxShadow: '0 24px 60px rgba(0,0,0,0.35)',
       }}
     >
       <Img src={staticFile('bedroom.jpg')} style={{width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8}} />
@@ -274,8 +277,8 @@ const PinCard: React.FC<{t: number}> = ({t}) => {
 
 // ---------- сб / вс ----------
 const Weekend: React.FC<{t: number}> = ({t}) => {
-  if (t < 39.9 || t > 41.9) return null;
-  const o = 1 - ramp(t, 41.5, 41.75);
+  if (t < 39.9 || t > 41.6) return null;
+  const o = 1 - ramp(t, 41.35, 41.58);
   return (
     <div style={{position: 'absolute', left: 70, top: 1150, display: 'flex', gap: 14, opacity: o}}>
       {([['СБ', 40.02], ['ВС', 40.58]] as const).map(([w, at]) => {
@@ -383,7 +386,7 @@ const SFX: [number, string, number][] = [
   [10.6, 'whoosh', 0.22], [13.7, 'whoosh', 0.3], [18.84, 'whoosh', 0.25],
   // голова в кружок и картинки — клик мышкой (library/sfx/mouse_click.wav)
   [26.4, 'mouse_click', 0.3], [27.0, 'mouse_click', 0.26], [27.5, 'mouse_click', 0.26], [28.22, 'mouse_click', 0.26],
-  [29.2, 'whoosh', 0.3], [30.0, 'whoosh', 0.2], [33.55, 'whoosh', 0.3], [33.85, 'pop', 0.3], [37.5, 'whoosh', 0.25],
+  [29.2, 'whoosh', 0.3], [30.0, 'whoosh', 0.2], [33.55, 'whoosh', 0.3], [33.85, 'pop', 0.3], [36.25, 'whoosh', 0.25],
   [40.02, 'pop', 0.25], [40.58, 'pop', 0.25], [41.6, 'shimmer', 0.25],
   // перечисление покупок — клик клавиатуры (library/sfx/keyboard_click.wav)
   [45.44, 'keyboard_click', 0.3], [46.96, 'keyboard_click', 0.3], [48.28, 'keyboard_click', 0.3],
