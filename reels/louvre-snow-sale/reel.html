@@ -1,0 +1,77 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:IT;src:url(inter-tight-cyrillic-800-normal.woff2);font-weight:800}
+@font-face{font-family:IT;src:url(inter-tight-latin-800-normal.woff2);font-weight:800;unicode-range:U+0000-00FF}
+@font-face{font-family:IN;src:url(inter-cyrillic-500-normal.woff2);font-weight:500}
+@font-face{font-family:IN;src:url(inter-latin-500-normal.woff2);font-weight:500;unicode-range:U+0000-00FF}
+body{margin:0;background:#000}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W=1080,H=1920,F=30,c=document.getElementById('c'),x=c.getContext('2d');
+const img={};
+const S=[ // [file,start,end,fx0,fx1,z0,z1,grade]
+ ['a',0,3.0,.5,.5,1.0,1.08,0],
+ ['b',3.0,6.4,.47,.5,1.12,1.0,0],
+ ['c',6.4,8.2,.2,.5,1.0,1.04,0],
+ ['d',8.2,10.0,.42,.6,1.05,1.0,1],
+ ['e',10.0,11.8,.5,.56,1.0,1.06,1],
+ ['f',11.8,15.0,.5,.5,1.08,1.0,1]];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const flakes=[...Array(170)].map(()=>({x:rnd()*W,y:rnd()*H,r:2+rnd()*6,v:90+rnd()*160,s:rnd()*6,a:.45+rnd()*.5}));
+const tags=[...Array(26)].map((_,i)=>({x:60+rnd()*(W-120),d:rnd()*1.4,v:330+rnd()*260,r:rnd()*6,w:.6+rnd()*.9,s:.7+rnd()*.6}));
+const ease=t=>t<0?0:t>1?1:1-(1-t)**3;
+function cover(im,fx,z,alpha,grade){
+ const sc=Math.max(W/im.width,H/im.height)*z,w=im.width*sc,h=im.height*sc;
+ let ox=W/2-fx*w; ox=Math.min(0,Math.max(W-w,ox));
+ x.globalAlpha=alpha;x.filter=grade?'saturate(.62) brightness(.92) contrast(1.05) hue-rotate(-6deg)':'none';
+ x.drawImage(im,ox,(H-h)/2,w,h);x.filter='none';x.globalAlpha=1}
+function snow(t,dens){
+ x.fillStyle='#fff';
+ for(let i=0;i<flakes.length*dens;i++){const f=flakes[i];
+  const y=(f.y+f.v*t)%(H+40)-20,xx=f.x+Math.sin(t*1.3+f.s)*22;
+  x.globalAlpha=f.a;x.beginPath();x.arc(xx,y,f.r,0,7);x.fill()}
+ x.globalAlpha=1}
+function tag(px,py,rot,s){
+ x.save();x.translate(px,py);x.rotate(rot);x.scale(s,s);
+ x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=14;x.shadowOffsetY=6;
+ x.fillStyle='#d5232f';x.beginPath();x.moveTo(-60,-30);x.lineTo(40,-30);x.lineTo(66,0);x.lineTo(40,30);x.lineTo(-60,30);x.closePath();x.fill();
+ x.shadowColor='transparent';x.fillStyle='#fff';x.beginPath();x.arc(44,0,6,0,7);x.fill();
+ x.font='800 38px IT';x.textAlign='center';x.textBaseline='middle';x.fillText('−%',-10,2);x.restore()}
+function tags_(t,t0,n){
+ for(let i=0;i<n;i++){const g=tags[i],tt=t-t0-g.d;if(tt<0)continue;
+  const y=-80+g.v*tt;if(y>H+100)continue;
+  tag(g.x+Math.sin(tt*2+g.r)*30,y,Math.sin(tt*g.w*2+g.r)*.5,g.s)}}
+function txt(s,y,size,a,dy,font='800',fam='IT',col='#fff'){const dk=col!='#fff';
+ if(a<=0)return;x.save();x.globalAlpha=a;x.font=`${font} ${size}px ${fam}`;x.textAlign='center';x.textBaseline='alphabetic';
+ x.shadowColor=dk?'rgba(255,255,255,.9)':'rgba(0,0,0,.55)';x.shadowBlur=24;x.shadowOffsetY=3;x.fillStyle=col;x.fillText(s,W/2,y+dy);x.restore()}
+function rise(t,t0,d=.45){const k=ease((t-t0)/d);return [k,(1-k)*40]}
+window.draw=function(fr){
+ const t=fr/F;x.fillStyle='#000';x.fillRect(0,0,W,H);
+ S.forEach(([f,a,b,f0,f1,z0,z1,g],i)=>{
+  const fade=.2;if(t<a-fade||t>b)return;
+  const p=(t-a)/(b-a),al=i&&t<a?ease((t-(a-fade))/fade):1;
+  cover(img[f],f0+(f1-f0)*p,z0+(z1-z0)*p,al,g)});
+ // cut flash at 3.0
+ if(t>3&&t<3.25){x.fillStyle=`rgba(255,255,255,${(1-(t-3)/.25)*.7})`;x.fillRect(0,0,W,H)}
+ const dens=t<3?1:t<6.4?.55:t<11.8?.7:1;snow(t,dens);
+ if(t>2.2&&t<6.6)tags_(t,2.2,26);
+ if(t>11.8)tags_(t,12.2,8);
+ // A hook
+ if(t<3){let[k,d]=rise(t,.4);txt('В «Лувре»',1040,64,k*(t>2.75?(3-t)/.25:1),d);[k,d]=rise(t,.6);txt('пошёл снег',1120,64,k*(t>2.75?(3-t)/.25:1),d)}
+ // B title
+ if(t>=3.2&&t<6.4){const o=t>6.15?(6.4-t)/.25:1;let[k,d]=rise(t,3.25,.35);txt('Цены падают,',1040,78,k*o,d);[k,d]=rise(t,3.55,.35);txt('как снег',1124,78,k*o,d)}
+ // C D E captions
+ [['Дом сдан',6.4,8.2,'#0b2442'],['Выход к Исети',8.2,10.0,'#fff'],['Ключи — сразу',10.0,11.8,'#0b2442']].forEach(([s,a,b,cl])=>{
+  if(t<a||t>b)return;const[k,d]=rise(t,a+.15,.35);txt(s,1080,68,k*(t>b-.2?(b-t)/.2:1),d,'800','IT',cl)});
+ // F end card
+ if(t>=11.9){let[k,d]=rise(t,12.0,.4);
+  x.save();x.globalAlpha=k;x.font='800 60px IT';const s='СНЕЖНАЯ РАСПРОДАЖА',w=x.measureText(s).width+64;
+  x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=20;x.fillStyle='#d5232f';x.fillRect((W-w)/2,960+d,w,96);x.shadowColor='transparent';
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(s,W/2,1010+d);x.restore();
+  [k,d]=rise(t,12.4);txt('Дом сдан · до 31 января',1150,50,k,d,'500','IN');
+  [k,d]=rise(t,12.8);txt('louvre-e.ru   +7 (343) 303-99-99',1640,38,k,d,'500','IN');
+  [k,d]=rise(t,12.9);txt('ЖК «Лувр». Количество квартир ограничено. Подробности в отделе продаж',1700,22,k*.9,d,'500','IN')}
+ // brand mark
+ if(t<11.8)txt('ЖК «ЛУВР»',1700,28,.9,0,'500','IN',(t>6.4&&t<8.2)||(t>10&&t<11.8)?'#0b2442':'#fff');
+ return c.toDataURL('image/jpeg',.92)}
+window.ready=Promise.all([...'abcdef'].map(k=>new Promise(r=>{const i=new Image();i.onload=r;i.src=k+'.jpg';img[k]=i}))).then(()=>Promise.all(['800 60px IT','500 40px IN'].map(f=>document.fonts.load(f,'Лувр'))));
+</script></body></html>
