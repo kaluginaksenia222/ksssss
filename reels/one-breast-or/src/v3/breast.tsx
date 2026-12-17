@@ -14,12 +14,10 @@ const HALF = 326;
 const ICE = '#BFE9F0'; // холодный бирюзовый — в тон хирургическому халату
 const CORAL = '#FF8A7A';
 
+// Заголовки — обычный белый Stolzl с мягкой тенью (без «металлического» градиента — правка заказчика)
 const metal: React.CSSProperties = {
-  backgroundImage: `linear-gradient(100deg, #E9EDF3 0%, #B9C2D0 35%, #FFFFFF 60%, #C9CFDA 75%, ${COLORS.beige} 100%)`,
-  WebkitBackgroundClip: 'text',
-  backgroundClip: 'text',
-  color: 'transparent',
-  filter: 'drop-shadow(0 3px 12px rgba(0,0,0,0.6))',
+  color: COLORS.white,
+  textShadow: '0 3px 14px rgba(0,0,0,0.65)',
 };
 const glass: React.CSSProperties = {
   backgroundColor: 'rgba(10, 18, 30, 0.58)',
@@ -61,7 +59,7 @@ export const HookQuestion: React.FC<{at: number; yesAt: number; until: number; t
       <div style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 64, lineHeight: '72px', ...metal, opacity: Math.min(1, a * 2), translate: `0px ${(1 - a) * 24}px`}}>ПОДТЯЖКА</div>
       <div style={{display: 'flex', alignItems: 'baseline', opacity: Math.min(1, b * 2), translate: `0px ${(1 - b) * 24}px`}}>
         <span style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 64, lineHeight: '72px', ...metal}}>ОДНОЙ ГРУДИ</span>
-        <span style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 64, lineHeight: '72px', color: CORAL, marginLeft: 6, opacity: q * qOut, display: 'inline-block', scale: String(0.6 + q * 0.4), filter: 'drop-shadow(0 3px 12px rgba(0,0,0,0.6))'}}>?</span>
+        <span style={{fontFamily: STOLZL, fontWeight: 700, fontSize: 64, lineHeight: '72px', color: COLORS.white, marginLeft: 6, opacity: q * qOut, display: 'inline-block', scale: String(0.6 + q * 0.4), textShadow: '0 3px 14px rgba(0,0,0,0.65)'}}>?</span>
       </div>
       <div style={{...glass, borderRadius: 999, padding: '8px 26px', marginTop: 14, display: 'flex', alignItems: 'center', gap: 12, opacity: Math.min(1, yes * 1.5), scale: String(0.7 + yes * 0.3)}}>
         <svg width={30} height={30} viewBox="0 0 34 34">
