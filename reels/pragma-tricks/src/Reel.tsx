@@ -1,6 +1,8 @@
 import React, {useEffect, useState} from 'react';
 import {
   AbsoluteFill,
+  Audio,
+  Sequence,
   Easing,
   Img,
   OffthreadVideo,
@@ -15,7 +17,8 @@ import {C, F, fontsLoaded} from './fonts';
 // Распаковка Pragma в стиле «Говорящая голова с приёмами» (как рилс про бургунди).
 // По просьбе заказчика: ничего не вырезаем (без масок героини) и без круга. Стиль заголовка и подписей — как в стиле.
 // Речи в исходнике нет — субтитры пишем сами: что за предмет и его артикул. Стоят ПО ЦЕНТРУ кадра (просьба заказчика).
-// Звука нет совсем (просьба заказчика).
+// Звук (v4, просьба заказчика): только печать — живые отрывки «катаката» из её набора звуков
+// (library/sfx/user_set/typing_*.wav, целыми кусками, не по одному щелчку): на заголовок и на появление каждой подписи.
 // Склейки исходника: 2.27 (коробки), 3.8 (бокалы), 5.4 (маслёнка), 7.3 (она с крышкой), 8.87 (банка), 11.8 (форма), 14.4 (банки).
 
 const FPS = 30;
@@ -247,6 +250,15 @@ export const Reel: React.FC = () => {
       <CenterCaptions t={t} />
 
       <TopBar t={t} dark={L.bg === C.cream} />
+      {/* печать: заголовок и каждая подпись — свой отрывок, чтобы не повторялось */}
+      <Sequence from={3} durationInFrames={27}>
+        <Audio src={staticFile('sfx/user_set/typing_title.wav')} volume={0.9} />
+      </Sequence>
+      {PAGES.map((pg, i) => (
+        <Sequence key={i} from={Math.round(pg.s * FPS)} durationInFrames={19}>
+          <Audio src={staticFile(`sfx/user_set/typing_${'abc'[i % 3]}.wav`)} volume={0.85} />
+        </Sequence>
+      ))}
     </AbsoluteFill>
   );
 };
