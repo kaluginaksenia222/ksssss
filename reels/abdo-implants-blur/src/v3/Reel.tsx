@@ -9,7 +9,7 @@ import {PAGES} from './transcript';
 import {InstagramHandle} from './ui';
 
 // Абдоминопластика + увеличение груди: консультация и разметка (монтаж заказчицы).
-// Без анимаций: размытие груди, заголовок, субтитры, ник. Лёгкая музыка фоном.
+// Без анимаций: размытие сосков, заголовок, субтитры, ник. Лёгкая музыка фоном.
 
 const STOLZL = 'Stolzl, InterTightCyr, InterTightLat, sans-serif';
 const MONTSERRAT = 'MontserratCyr, MontserratLat, sans-serif';
@@ -25,23 +25,21 @@ const TITLE_TOP = 340;
 const CAPTION_TOP = 1010;
 
 // Эллипс размытия на каждый кадр [x, y, радиус x, радиус y] — по отслеживанию сосков
-// (scripts/track_blur.py), null — в кадре груди нет.
-const blurAt = (frame: number) => {
-  const e = (BLUR as (number[] | null)[])[Math.min(frame, BLUR.length - 1)];
-  return e ? {cx: e[0], cy: e[1], rx: e[2], ry: e[3]} : null;
-};
+// (scripts/track_blur.py), null — сосков в кадре не видно. Размываем только соски;
+// где на груди наклейки — не размываем (правка заказчицы).
+const blurAt = (frame: number) => (BLUR as (number[][] | null)[])[Math.min(frame, BLUR.length - 1)];
 
 const Footage: React.FC = () => {
   const frame = useCurrentFrame();
   const b = blurAt(frame);
   const full: React.CSSProperties = {position: 'absolute', width: 1080, height: 1920};
-  const mask = b ? `radial-gradient(ellipse ${b.rx}px ${b.ry}px at ${b.cx}px ${b.cy}px, #000 0%, #000 82%, transparent 100%)` : '';
+  const mask = b ? b.map(([cx, cy, rx, ry]) => `radial-gradient(ellipse ${rx}px ${ry}px at ${cx}px ${cy}px, #000 0%, #000 70%, transparent 100%)`).join(', ') : '';
   return (
     <AbsoluteFill>
       <Video src={staticFile('source.mp4')} muted style={full} />
       {b ? (
         <div style={{...full, overflow: 'hidden', WebkitMaskImage: mask, maskImage: mask}}>
-          <Video src={staticFile('source.mp4')} muted style={{...full, filter: 'blur(60px)', scale: '1.06'}} />
+          <Video src={staticFile('source.mp4')} muted style={{...full, filter: 'blur(28px)'}} />
         </div>
       ) : null}
     </AbsoluteFill>
