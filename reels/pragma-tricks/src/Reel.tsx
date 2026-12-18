@@ -204,7 +204,7 @@ const TopBar: React.FC<{t: number; dark: boolean}> = ({t, dark}) => {
   return (
     <div style={{position: 'absolute', top: SAFE.top + 14, left: SAFE.left + 24, right: W - SAFE.right + 24, display: 'flex', justifyContent: 'space-between', opacity: p}}>
       <span style={st}>сохраняй подборку</span>
-      <span style={st}>Pragma 27 · новогодняя коллекция</span>
+      <span style={st}>Pragma · новогодняя коллекция</span>
     </div>
   );
 };
