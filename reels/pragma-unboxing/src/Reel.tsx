@@ -1,10 +1,8 @@
 import React, {useEffect, useState} from 'react';
 import {
   AbsoluteFill,
-  Audio,
   Easing,
   OffthreadVideo,
-  Sequence,
   continueRender,
   delayRender,
   interpolate,
@@ -202,15 +200,6 @@ const Label: React.FC<{t: number; it: Item}> = ({t, it}) => {
   );
 };
 
-// ---------- звук ----------
-const KEY_N = 6;
-const keySfx = titleChars.chars.map((c, i) => ({
-  at: c.at,
-  key: 1 + Math.floor(rnd(i + 100) * KEY_N),
-  rate: 0.96 + rnd(i + 300) * 0.08, // лёгкий разброс высоты — удары не одинаковые
-  v: c.ch === ' ' ? 0.35 : 0.7 + rnd(i + 200) * 0.3,
-}));
-
 export const Reel: React.FC = () => {
   const [handle] = useState(() => delayRender('Загрузка шрифтов'));
   useEffect(() => {
@@ -228,25 +217,7 @@ export const Reel: React.FC = () => {
         <Label key={i} t={t} it={it} />
       ))}
 
-      {keySfx.map((s, i) => (
-        <Sequence key={i} from={Math.round(s.at * FPS)} durationInFrames={10}>
-          <Audio src={staticFile(`sfx/typewriter/key_${s.key}.wav`)} volume={s.v} playbackRate={s.rate} />
-        </Sequence>
-      ))}
-      {titleChars.breaks.map((at, i) => (
-        <Sequence key={`r${i}`} from={Math.round(at * FPS)} durationInFrames={18}>
-          <Audio src={staticFile('sfx/typewriter/return.wav')} startFrom={9} volume={0.8} />
-        </Sequence>
-      ))}
-      <Sequence from={Math.round((titleChars.done + 0.08) * FPS)} durationInFrames={32}>
-        <Audio src={staticFile('sfx/typewriter/ding.wav')} volume={0.6} />
-      </Sequence>
-      {/* мягкий клик при смене предмета (одобренный звук «выскакивающих картинок») */}
-      {ITEMS.map((it, i) => (
-        <Sequence key={`c${i}`} from={Math.round(it.start * FPS)} durationInFrames={8}>
-          <Audio src={staticFile('sfx/mouse_click.wav')} volume={0.45} />
-        </Sequence>
-      ))}
+      {/* v4: звуки убраны по просьбе заказчика («убери звуки, мне не нравится»). Старый звук — в Reel_v3.tsx */}
     </AbsoluteFill>
   );
 };
