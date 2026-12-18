@@ -168,6 +168,29 @@ const Title: React.FC<{t: number}> = ({t}) => {
   );
 };
 
+
+// ---------- «дофаминовый» свет: розово-оранжевые блики поверх видео (v3, просьба заказчика) ----------
+// Мягкие пятна света в режиме screen медленно плывут по кадру + лёгкий тёплый тон всего кадра.
+const LightLeak: React.FC<{t: number}> = ({t}) => {
+  const blob = (cx: number, cy: number, r: number, color: string, a: number) =>
+    `radial-gradient(circle ${r}px at ${cx}px ${cy}px, ${color.replace('A', String(a))} 0%, ${color.replace('A', String(a * 0.45))} 45%, ${color.replace('A', '0')} 100%)`;
+  const pink = 'rgba(255,70,150,A)';
+  const orange = 'rgba(255,140,50,A)';
+  const breathe = (k: number) => 0.85 + 0.15 * Math.sin(t * 1.3 + k);
+  const bg = [
+    blob(-60 + 90 * Math.sin(t * 0.35), 60 + 120 * Math.cos(t * 0.28), 820, pink, 0.78 * breathe(0)), // верх-лево, над лицом
+    blob(1120 - 120 * Math.cos(t * 0.31), 820 + 260 * Math.sin(t * 0.25), 780, orange, 0.8 * breathe(2)), // правый край
+    blob(820 + 80 * Math.sin(t * 0.4), 1900, 700, orange, 0.65 * breathe(4)), // низ
+    blob(1000 + 60 * Math.sin(t * 0.5), 80, 460, pink, 0.55 * breathe(5)), // верх-право
+  ].join(', ');
+  return (
+    <>
+      <AbsoluteFill style={{background: 'linear-gradient(160deg, rgba(255,90,160,0.24), rgba(255,150,70,0.24))', mixBlendMode: 'soft-light'}} />
+      <AbsoluteFill style={{background: bg, mixBlendMode: 'screen'}} />
+    </>
+  );
+};
+
 // ---------- подпись предмета: обычный белый шрифт, без анимации ----------
 const Label: React.FC<{t: number; it: Item}> = ({t, it}) => {
   if (t < it.start || t >= it.end) return null;
@@ -199,6 +222,7 @@ export const Reel: React.FC = () => {
   return (
     <AbsoluteFill style={{background: '#000'}}>
       <OffthreadVideo src={staticFile('source.mp4')} muted style={{width: W, height: 1920}} />
+      <LightLeak t={t} />
       <Title t={t} />
       {ITEMS.map((it, i) => (
         <Label key={i} t={t} it={it} />
