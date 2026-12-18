@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Audio, Video} from '@remotion/media';
 import {loadFont} from '@remotion/fonts';
-import {AbsoluteFill, continueRender, delayRender, Freeze, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, continueRender, delayRender, Freeze, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {fontsLoaded} from '../design/fonts';
 import {COLORS} from '../design/tokens';
 import BLUR from './blur.json';
@@ -9,7 +9,7 @@ import {PAGES} from './transcript';
 import {InstagramHandle} from './ui';
 
 // Абдоминопластика + увеличение груди: консультация и разметка (монтаж заказчицы).
-// Без анимаций: размытие сосков, заголовок, субтитры, ник. Лёгкая музыка фоном.
+// Без анимаций: размытие сосков, заголовок, субтитры, ник. Без музыки (правка заказчицы).
 
 const STOLZL = 'Stolzl, InterTightCyr, InterTightLat, sans-serif';
 const MONTSERRAT = 'MontserratCyr, MontserratLat, sans-serif';
@@ -18,7 +18,6 @@ const montLoaded = Promise.all([
   loadFont({family: 'MontserratCyr', url: staticFile('fonts/montserrat-cyrillic-300-normal.woff2'), weight: '300'}),
   loadFont({family: 'MontserratLat', url: staticFile('fonts/montserrat-latin-300-normal.woff2'), weight: '300'}),
 ]);
-const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const VIDEO_END = 20.1;
 export const REEL_SECONDS = 21.3;
 const TITLE_TOP = 1110; // по просьбе заказчицы — ниже субтитров, на уровне пояса
@@ -84,11 +83,9 @@ const Title: React.FC = () => (
 );
 
 const SoundTrack: React.FC = () => {
-  const {fps, durationInFrames} = useVideoConfig();
   return (
     <>
       <Audio src={staticFile('source.mp4')} />
-      <Audio src={staticFile('music/warm_keys_90.wav')} volume={(f) => 0.2 * interpolate(f, [0, 0.6 * fps], [0, 1], clamp) * interpolate(f, [durationInFrames - 1.4 * fps, durationInFrames - 1], [1, 0], clamp)} />
     </>
   );
 };
