@@ -1,0 +1,9 @@
+node_modules/
+out/
+renders/
+public/*.mp4
+public/*.jpg
+public/mask/
+public/cut/
+public/*.png
+public/m_*.jpg
