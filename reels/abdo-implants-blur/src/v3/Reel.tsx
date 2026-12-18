@@ -21,7 +21,7 @@ const montLoaded = Promise.all([
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const VIDEO_END = 20.1;
 export const REEL_SECONDS = 21.3;
-const TITLE_TOP = 340;
+const TITLE_TOP = 1110; // по просьбе заказчицы — ниже субтитров, на уровне пояса
 const CAPTION_TOP = 1010;
 
 // Эллипс размытия на каждый кадр [x, y, радиус x, радиус y] — по отслеживанию сосков
