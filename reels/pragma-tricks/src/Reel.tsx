@@ -45,7 +45,6 @@ const pop = (t: number, at: number, d = 0.34) =>
 // ---------- субтитры по центру: 2 строки, слова проявляются по очереди ----------
 type Page = {s: number; e: number; lines: string[]};
 const PAGES: Page[] = [
-  {s: 2.4, e: 3.76, lines: ['пять предметов', 'артикулы в ролике']},
   {s: 3.85, e: 5.36, lines: ['бокалы Pragma 27', 'арт. 5743997020']},
   {s: 5.45, e: 8.82, lines: ['маслёнка Pragma 27', 'арт. 5803175456']},
   {s: 8.92, e: 11.76, lines: ['стеклянная банка', 'арт. 5743882667']},
@@ -141,11 +140,17 @@ const HookTitle: React.FC<{t: number}> = ({t}) => {
     </div>
   );
 };
+// красная обводка слова «новогодняя» (просьба заказчика)
+const redOutline =
+  [...Array(16)].map((_, k) => {
+    const a = (Math.PI * 2 * k) / 16;
+    return `${(Math.cos(a) * 4).toFixed(1)}px ${(Math.sin(a) * 4).toFixed(1)}px 0 ${C.red}`;
+  }).join(', ') + ', 0 4px 14px rgba(0,0,0,0.3)';
 const HookSub: React.FC<{t: number}> = ({t}) => {
   const p = ramp(t, 0.9, 1.3, out);
   return (
     <div style={{position: 'absolute', left: 110, top: 245, opacity: p, transform: `translateX(${(1 - p) * -20}px) rotate(-6deg)`}}>
-      <div style={{fontFamily: F.script, fontSize: 84, color: C.white, lineHeight: 1, textShadow: '0 2px 12px rgba(0,0,0,0.4)'}}>новогодняя</div>
+      <div style={{fontFamily: F.script, fontSize: 84, color: C.white, lineHeight: 1, textShadow: redOutline}}>новогодняя</div>
     </div>
   );
 };
@@ -182,7 +187,6 @@ const HookBursts: React.FC<{t: number}> = ({t}) => (
   <>
     <Burst t={t} at={0.25} x={930} y={300} size={190} color={C.green} spin={60} inner={9} />
     <Burst t={t} at={0.5} x={165} y={545} size={150} color={C.red} spin={-80} rays={10} inner={10} />
-    <Burst t={t} at={0.75} x={905} y={580} size={135} color={C.pink} spin={-70} inner={9} />
     <Burst t={t} at={1.0} x={640} y={268} size={86} color={C.orange} spin={90} rays={8} inner={11} />
     <Burst t={t} at={1.25} x={985} y={720} size={72} color={C.green} spin={110} rays={10} inner={10} />
     <Burst t={t} at={1.45} x={90} y={700} size={64} color={C.orange} spin={-100} rays={8} inner={11} />
