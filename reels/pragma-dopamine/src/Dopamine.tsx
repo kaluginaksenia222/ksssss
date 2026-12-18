@@ -20,13 +20,16 @@ const SERIF = 'Corm';
 for (const sub of ['cyrillic', 'latin']) {
   loadFont({family: SANS, url: staticFile(`fonts/montserrat-${sub}-300-normal.woff2`), weight: '300'});
   loadFont({family: SANS, url: staticFile(`fonts/montserrat-${sub}-400-normal.woff2`), weight: '400'});
+  loadFont({family: SANS, url: staticFile(`fonts/montserrat-${sub}-500-normal.woff2`), weight: '500'});
+  loadFont({family: SANS, url: staticFile(`fonts/montserrat-${sub}-700-normal.woff2`), weight: '700'});
   loadFont({family: SERIF, url: staticFile(`fonts/cormorant-garamond-${sub}-500-normal.woff2`), weight: '500'});
   loadFont({family: SERIF, url: staticFile(`fonts/cormorant-garamond-${sub}-500-italic.woff2`), weight: '500', style: 'italic'});
 }
 
 // ---------- typewriter ----------
-type Tone = 'light' | 'dark';
+type Tone = 'light' | 'dark' | 'label';
 const TONES: Record<Tone, {ink: string; shadow: string}> = {
+  label: {ink: '#ffffff', shadow: '0 2px 4px rgba(0,0,0,0.55), 0 0 16px rgba(0,0,0,0.45), 0 0 34px rgba(0,0,0,0.25)'},
   light: {ink: '#ffffff', shadow: '0 2px 14px rgba(0,0,0,0.45), 0 0 3px rgba(0,0,0,0.25)'},
   dark: {ink: '#2a2321', shadow: '0 1px 10px rgba(255,255,255,0.55)'},
 };
@@ -37,7 +40,7 @@ const LEAD = 4; // frames for the dim line to appear before typing starts
 
 const typedFrame = (start: number, i: number) => start + LEAD + Math.round((i * FPS) / CPS);
 
-type Line = {text: string; size: number; weight?: 300 | 400; spacing?: number};
+type Line = {text: string; size: number; weight?: 300 | 400 | 500 | 700; spacing?: number};
 
 const TypeBlock: React.FC<{
   lines: Line[];
@@ -133,8 +136,10 @@ const Title: React.FC<{from: number; to: number}> = ({from, to}) => {
 type Item = {lines: Line[]; from: number; to: number; x: number; y: number; tone: Tone; align?: 'left' | 'right' | 'center'; silent?: boolean};
 
 const cap = (text: string): Line => ({text, size: 40});
-const name = (text: string): Line => ({text, size: 42, weight: 300});
-const art = (num: string): Line => ({text: `арт. ${num}`, size: 46, weight: 400, spacing: 1});
+const name = (text: string): Line => ({text, size: 46, weight: 500});
+const art = (num: string): Line => ({text: `арт. ${num}`, size: 54, weight: 700, spacing: 1});
+
+const LABEL_Y = 880; // middle of the frame
 
 const ITEMS: Item[] = [
   // hook: small line over the title
@@ -142,16 +147,15 @@ const ITEMS: Item[] = [
   // boxes
   {lines: [cap('праздник начинается'), cap('со стола')], from: s(2.35), to: s(3.78), x: 90, y: 120, tone: 'dark'},
   // glasses
-  {lines: [name('бокалы'), art('5743997020')], from: s(3.9), to: s(5.38), x: 90, y: 1665, tone: 'dark'},
+  {lines: [name('бокалы'), art('5743997020')], from: s(3.9), to: s(5.38), x: 0, y: LABEL_Y, tone: 'label', align: 'center'},
   // butter dish: table shot, then in hands
-  {lines: [name('маслёнка'), art('5803175456')], from: s(5.5), to: s(7.28), x: 990, y: 1100, tone: 'light', align: 'right'},
-  {lines: [name('маслёнка'), art('5803175456')], from: s(7.32), to: s(8.85), x: 90, y: 1560, tone: 'dark', silent: true},
+  {lines: [name('маслёнка'), art('5803175456')], from: s(5.5), to: s(8.85), x: 0, y: LABEL_Y, tone: 'label', align: 'center'},
   // glass jar
-  {lines: [name('стеклянная банка'), art('5743882667')], from: s(8.95), to: s(11.78), x: 90, y: 1540, tone: 'dark'},
+  {lines: [name('стеклянная банка'), art('5743882667')], from: s(8.95), to: s(11.78), x: 0, y: LABEL_Y, tone: 'label', align: 'center'},
   // baking dish
-  {lines: [name('форма для запекания'), art('5743816294')], from: s(11.9), to: s(14.38), x: 90, y: 1640, tone: 'dark'},
+  {lines: [name('форма для запекания'), art('5743816294')], from: s(11.9), to: s(14.38), x: 0, y: LABEL_Y, tone: 'label', align: 'center'},
   // two jars
-  {lines: [name('две банки'), art('5743772173')], from: s(14.5), to: s(16.55), x: 45, y: 610, tone: 'dark'},
+  {lines: [name('две банки'), art('5743772173')], from: s(14.5), to: s(16.55), x: 0, y: LABEL_Y, tone: 'label', align: 'center'},
 ];
 
 export const Dopamine: React.FC = () => {
