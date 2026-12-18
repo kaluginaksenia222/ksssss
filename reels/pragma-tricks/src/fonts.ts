@@ -28,4 +28,6 @@ export const C = {
   cream: '#F4EEE6',
   ink: '#141011',
   white: '#FFFFFF',
+  pink: '#FF3D8B',
+  orange: '#FF8A1F',
 };

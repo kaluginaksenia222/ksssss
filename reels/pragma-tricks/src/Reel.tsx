@@ -45,7 +45,6 @@ const pop = (t: number, at: number, d = 0.34) =>
 // ---------- субтитры по центру: 2 строки, слова проявляются по очереди ----------
 type Page = {s: number; e: number; lines: string[]};
 const PAGES: Page[] = [
-  {s: 0.35, e: 2.22, lines: ['распаковываю', 'новогоднюю коллекцию']},
   {s: 2.4, e: 3.76, lines: ['пять предметов', 'артикулы в ролике']},
   {s: 3.85, e: 5.36, lines: ['бокалы Pragma 27', 'арт. 5743997020']},
   {s: 5.45, e: 8.82, lines: ['маслёнка Pragma 27', 'арт. 5803175456']},
@@ -93,13 +92,6 @@ const CenterCaptions: React.FC<{t: number; y?: number; size?: number}> = ({t, y 
 type Layout = {scale: number; tx: number; ty: number; round: number; bg: string};
 const layout = (t: number): Layout => {
   let scale = 1, tx = 0, ty = 0, round = 0, bg = C.ink;
-  // коробки на столе: кадр плавно отдаляется на кремовом и резко возвращается на склейке
-  if (inside(t, T.boxes)) {
-    const p = ramp(t, T.boxes[0], T.boxes[0] + 1.2);
-    scale *= 1 - 0.36 * p;
-    round = 40 * p;
-    bg = C.cream;
-  }
   // бокалы: удар крупностью
   if (inside(t, T.glasses)) scale *= 1 + 0.08 * ramp(t, 4.6, 4.8, out);
   // маслёнка: лёгкий удар крупностью (без круга — просьба заказчика)
@@ -107,14 +99,6 @@ const layout = (t: number): Layout => {
   if (inside(t, T.lid)) scale *= 1 + 0.08 * ramp(t, 7.3, 7.5, out);
   // банка: удар крупностью на середине
   if (inside(t, T.jar)) scale *= 1 + 0.1 * ramp(t, 10.3, 10.5, out);
-  // форма: отдаление на кремовом, кадр уходит вниз — сверху место под фото с Маркета
-  if (inside(t, T.form)) {
-    const p = ramp(t, T.form[0], T.form[0] + 1.0);
-    scale *= 1 - 0.4 * p;
-    ty += 240 * p;
-    round = 40 * p;
-    bg = C.cream;
-  }
   return {scale, tx, ty, round, bg};
 };
 
@@ -165,24 +149,45 @@ const HookSub: React.FC<{t: number}> = ({t}) => {
     </div>
   );
 };
-// красный кружок с цифрой — «5 предметов», как кружки 1/2/3 в стиле
-const Badge: React.FC<{t: number; at: number; x: number; y: number; txt: string; outAt: number}> = ({t, at, x, y, txt, outAt}) => {
-  if (t < at || t >= outAt) return null;
-  const p = pop(t, at, 0.36);
+
+
+// ---------- яркие «дофаминовые» стикеры-вспышки у заголовка: выскакивают и всё время крутятся ----------
+const burstPoints = (rays: number, inner: number) => {
+  const pts: string[] = [];
+  for (let k = 0; k < rays * 2; k++) {
+    const r = k % 2 === 0 ? (k % 4 === 0 ? 50 : 40) : inner;
+    const a = (Math.PI * k) / rays - Math.PI / 2;
+    pts.push(`${(50 + r * Math.cos(a)).toFixed(2)},${(50 + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return pts.join(' ');
+};
+const Burst: React.FC<{t: number; at: number; x: number; y: number; size: number; color: string; spin: number; rays?: number; inner?: number}> = ({
+  t, at, x, y, size, color, spin, rays = 12, inner = 7,
+}) => {
+  if (t < at) return null;
+  const p = pop(t, at, 0.4);
+  const breathe = 1 + 0.08 * Math.sin((t - at) * 5);
   return (
-    <div
-      style={{
-        position: 'absolute', left: x - 70, top: y - 70, width: 140, height: 140, borderRadius: 999, background: C.red,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.white,
-        fontFamily: F.script, fontSize: 96, lineHeight: 1, paddingTop: 10, boxSizing: 'border-box',
-        transform: `scale(${p}) rotate(${(1 - p) * -30}deg)`, filter: `blur(${(1 - Math.min(p, 1)) * 6}px)`,
-        boxShadow: '0 14px 34px rgba(0,0,0,0.3)',
-      }}
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      style={{position: 'absolute', left: x - size / 2, top: y - size / 2, transform: `scale(${p * breathe}) rotate(${(t - at) * spin}deg)`, filter: 'drop-shadow(0 4px 10px rgba(0,0,0,0.22))'}}
     >
-      {txt}
-    </div>
+      <polygon points={burstPoints(rays, inner)} fill={color} />
+    </svg>
   );
 };
+const HookBursts: React.FC<{t: number}> = ({t}) => (
+  <>
+    <Burst t={t} at={0.25} x={930} y={300} size={190} color={C.green} spin={60} inner={9} />
+    <Burst t={t} at={0.5} x={165} y={545} size={150} color={C.red} spin={-80} rays={10} inner={10} />
+    <Burst t={t} at={0.75} x={905} y={580} size={135} color={C.pink} spin={-70} inner={9} />
+    <Burst t={t} at={1.0} x={640} y={268} size={86} color={C.orange} spin={90} rays={8} inner={11} />
+    <Burst t={t} at={1.25} x={985} y={720} size={72} color={C.green} spin={110} rays={10} inner={10} />
+    <Burst t={t} at={1.45} x={90} y={700} size={64} color={C.orange} spin={-100} rays={8} inner={11} />
+  </>
+);
 
 // ---------- верхняя строка ----------
 const TopBar: React.FC<{t: number; dark: boolean}> = ({t, dark}) => {
@@ -222,6 +227,7 @@ export const Reel: React.FC = () => {
           <OffthreadVideo src={staticFile('source.mp4')} muted style={{width: W, height: H}} />
           {hook && <HookTitle t={t} />}
           {hook && <HookSub t={t} />}
+          {hook && <HookBursts t={t} />}
         </AbsoluteFill>
       )}
 
@@ -229,13 +235,12 @@ export const Reel: React.FC = () => {
       <Card src="m_glasses.jpg" t={t} at={4.05} x={80} y={340} w={330} rot={-6} outAt={T.glasses[1]} />
       <Card src="m_butter.jpg" t={t} at={5.75} x={680} y={340} w={300} rot={7} outAt={T.butter[1]} />
       <Card src="m_jar.jpg" t={t} at={9.2} x={660} y={340} w={330} rot={6} outAt={T.jar[1]} />
-      <Card src="m_form.jpg" t={t} at={12.2} x={300} y={280} w={480} rot={-3} outAt={T.form[1]} />
+      <Card src="m_form.jpg" t={t} at={12.2} x={660} y={340} w={330} rot={6} outAt={T.form[1]} />
       <Card src="m_jars.jpg" t={t} at={14.7} x={80} y={340} w={330} rot={-6} />
 
-      <Badge t={t} at={1.25} x={880} y={1270} txt="5" outAt={T.hook[1]} />
 
       {/* субтитры по центру картинки; в круге — под кругом */}
-      <CenterCaptions t={t} y={inside(t, T.form) ? 1310 : 905} />
+      <CenterCaptions t={t} />
 
       <TopBar t={t} dark={L.bg === C.cream} />
     </AbsoluteFill>
