@@ -228,7 +228,7 @@ export const ReelV3: React.FC = () => {
             overflow: 'hidden',
           }}
         >
-          <OffthreadVideo src={staticFile('source.mp4')} muted style={{width: W, height: H}} />
+          <OffthreadVideo src={staticFile('source_v1.mp4')} muted style={{width: W, height: H}} />
           {hook && <HookTitle t={t} />}
           {hook && <HookSub t={t} />}
           {hook && <HookBursts t={t} />}

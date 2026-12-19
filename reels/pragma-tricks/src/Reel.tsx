@@ -28,13 +28,14 @@ const SAFE = {left: 50, right: 1035, top: 225, bottom: 1552};
 
 const T = {
   hook: [0, 2.27],
-  boxes: [2.27, 3.8],
-  glasses: [3.8, 5.4],
-  butter: [5.4, 7.3], // круг на красном
-  lid: [7.3, 8.87], // она поднимает крышку: удар крупностью (вырезка тут рвётся — лицо закрыто крышкой)
-  jar: [8.87, 11.8],
-  form: [11.8, 14.4], // отдаление на кремовом
-  jars: [14.4, 16.57],
+  table: [2.27, 3.8], // все предметы на столе
+  glasses: [3.8, 5.9],
+  butter: [5.9, 7.47],
+  lid: [7.47, 9.07], // она поднимает крышку маслёнки
+  jar: [9.07, 15.13],
+  jars: [15.13, 16.53],
+  form: [16.53, 17.9],
+  final: [17.9, 19.07], // все предметы, без подписи
 };
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -48,11 +49,11 @@ const pop = (t: number, at: number, d = 0.34) =>
 // ---------- субтитры по центру: 2 строки, слова проявляются по очереди ----------
 type Page = {s: number; e: number; lines: string[]};
 const PAGES: Page[] = [
-  {s: 3.85, e: 5.36, lines: ['бокалы Pragma 27', 'арт. 5743997020']},
-  {s: 5.45, e: 8.82, lines: ['маслёнка Pragma 27', 'арт. 5803175456']},
-  {s: 8.92, e: 11.76, lines: ['стеклянная банка', 'арт. 5743882667']},
-  {s: 11.85, e: 14.36, lines: ['форма для запекания', 'арт. 5743816294']},
-  {s: 14.45, e: 16.57, lines: ['набор банок', 'арт. 5743882667']},
+  {s: 3.85, e: 5.86, lines: ['бокалы Pragma 27', 'арт. 5743997020']},
+  {s: 5.95, e: 9.02, lines: ['маслёнка Pragma 27', 'арт. 5803175456']},
+  {s: 9.12, e: 15.08, lines: ['стеклянная банка', 'арт. 5743882667']},
+  {s: 15.18, e: 16.49, lines: ['набор банок', 'арт. 5743882667']},
+  {s: 16.58, e: 17.86, lines: ['форма для запекания', 'арт. 5743816294']},
 ];
 const Captions: React.FC<{t: number; size?: number}> = ({t, size = 46}) => {
   const page = PAGES.find((p) => t >= p.s && t < p.e);
@@ -95,12 +96,12 @@ type Layout = {scale: number; tx: number; ty: number; round: number; bg: string}
 const layout = (t: number): Layout => {
   let scale = 1, tx = 0, ty = 0, round = 0, bg = C.ink;
   // бокалы: удар крупностью
-  if (inside(t, T.glasses)) scale *= 1 + 0.08 * ramp(t, 4.6, 4.8, out);
+  if (inside(t, T.glasses)) scale *= 1 + 0.08 * ramp(t, 4.67, 4.87, out);
   // маслёнка: лёгкий удар крупностью (без круга — просьба заказчика)
-  if (inside(t, T.butter)) scale *= 1 + 0.07 * ramp(t, 6.3, 6.5, out);
-  if (inside(t, T.lid)) scale *= 1 + 0.08 * ramp(t, 7.3, 7.5, out);
+  if (inside(t, T.butter)) scale *= 1 + 0.07 * ramp(t, 6.7, 6.9, out);
+  if (inside(t, T.lid)) scale *= 1 + 0.08 * ramp(t, 7.47, 7.67, out);
   // банка: удар крупностью на середине
-  if (inside(t, T.jar)) scale *= 1 + 0.1 * ramp(t, 10.3, 10.5, out);
+  if (inside(t, T.jar)) scale *= 1 + 0.1 * ramp(t, 12.0, 12.2, out);
   return {scale, tx, ty, round, bg};
 };
 
@@ -240,10 +241,10 @@ export const Reel: React.FC = () => {
 
       {/* фото товаров с Маркета */}
       <Card src="m_glasses.jpg" t={t} at={4.05} x={80} y={340} w={330} rot={-6} outAt={T.glasses[1]} />
-      <Card src="m_butter.jpg" t={t} at={5.75} x={680} y={340} w={300} rot={7} outAt={T.butter[1]} />
-      <Card src="m_jar.jpg" t={t} at={9.2} x={660} y={340} w={330} rot={6} outAt={T.jar[1]} />
-      <Card src="m_form.jpg" t={t} at={12.2} x={660} y={340} w={330} rot={6} outAt={T.form[1]} />
-      <Card src="m_jars.jpg" t={t} at={14.7} x={80} y={340} w={330} rot={-6} />
+      <Card src="m_butter.jpg" t={t} at={6.2} x={680} y={340} w={300} rot={7} outAt={T.butter[1]} />
+      <Card src="m_jar.jpg" t={t} at={9.4} x={660} y={340} w={330} rot={6} outAt={T.jar[1]} />
+      <Card src="m_form.jpg" t={t} at={16.8} x={660} y={340} w={330} rot={6} outAt={T.form[1]} />
+      <Card src="m_jars.jpg" t={t} at={15.4} x={80} y={340} w={330} rot={-6} outAt={T.jars[1]} />
 
 
       {/* субтитры по центру картинки; в круге — под кругом */}
