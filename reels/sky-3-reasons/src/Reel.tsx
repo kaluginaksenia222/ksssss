@@ -52,7 +52,7 @@ const HOOK_END = 4.95;
 // Верх блока заголовка: ниже лица и ниже надписи SKY TEAM на футболке.
 // С полотенцами и в финале (там надпись ниже) — сразу под подбородком.
 const TITLE_TOP = 1310;
-const titleTop = (from: number) => (from >= 33.4 ? 1075 : from === 25.1 ? 1345 : TITLE_TOP);
+const titleTop = (from: number) => (from >= 41.1 ? 1115 : from >= 33.4 ? 1075 : from === 25.1 ? 1345 : TITLE_TOP);
 
 // Субтитры прячем, когда те же слова уже стоят заголовком
 const CAPTION_OFF: [number, number][] = [
@@ -67,7 +67,7 @@ const CAPTION_OFF: [number, number][] = [
 ];
 
 // Высота субтитров: под заголовком; в финале — между заголовком и надписью на футболке
-const CAP_TOP = (t: number) => (t >= 41.1 ? 1185 : t >= 33.4 ? 1200 : 1495);
+const CAP_TOP = (t: number) => (t >= 41.1 ? 1215 : t >= 33.4 ? 1200 : 1495);
 
 // Крупность: резкий шаг на каждой причине и факте, медленный наезд внутри
 const ZOOMS = [
@@ -82,7 +82,7 @@ const ZOOMS = [
   {at: 27.93, scale: 1.0},
   {at: 33.44, scale: 1.1},
   {at: 36.42, scale: 1.0},
-  {at: 41.22, scale: 1.1},
+  {at: 41.22, scale: 1.0},
   {at: 45.4, scale: 1.0},
 ];
 
@@ -304,6 +304,9 @@ const SFX: {name: string; at: number; vol: number}[] = [
   {name: 'shimmer', at: 45.4, vol: 0.3},
 ];
 
+// Общая громкость звуков (по просьбе — тише в 2 раза)
+const SFX_GAIN = 0.5;
+
 export const Reel: React.FC = () => {
   const {fps} = useVideoConfig();
   const [handle] = useState(() => delayRender('fonts'));
@@ -332,7 +335,7 @@ export const Reel: React.FC = () => {
       />
       {SFX.map((s, i) => (
         <Sequence key={i} from={Math.max(0, f(s.at))} durationInFrames={f(1.5)} layout="none">
-          <Audio src={staticFile(`sfx/${s.name}.wav`)} volume={s.vol} />
+          <Audio src={staticFile(`sfx/${s.name}.wav`)} volume={s.vol * SFX_GAIN} />
         </Sequence>
       ))}
     </AbsoluteFill>
