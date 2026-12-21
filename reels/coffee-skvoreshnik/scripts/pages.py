@@ -1,4 +1,4 @@
-# Слова из расшифровки → src/transcript.ts (субтитры по центру: страница до 4 слов / ~22 знаков, 2 строки).
+# Слова из расшифровки → src/transcript.ts (субтитры сбоку от лица: страница до 3 слов / ~17 знаков, 2 строки).
 # python3 -I scripts/pages.py scripts/transcript.json > src/transcript.ts
 import json, re, sys
 d = json.load(open(sys.argv[1]))
@@ -24,14 +24,14 @@ for i, w in enumerate(words):
     nxt = words[i + 1] if i + 1 < len(words) else None
     gap = (nxt['s'] - w['e']) if nxt else 9
     chars = sum(len(x['t']) + 1 for x in cur)
-    if (w['br'] and (chars >= 12 or not w['t'][-1:].isalpha() or w['br'] == 2)) or gap > 0.35 or len(cur) >= 4 or chars > 22 or not nxt:
+    if (w['br'] and (chars >= 12 or not w['t'][-1:].isalpha() or w['br'] == 2)) or gap > 0.35 or len(cur) >= 3 or chars > 17 or not nxt:
         pages.append(cur); cur = []
 out = []
 L = lambda ws: len(' '.join(w['t'] for w in ws))
 for p in pages:
     n = len(p)
     k = min(range(1, n + 1), key=lambda k: (max(L(p[:k]), L(p[k:]) if p[k:] else 0), -k)) if n > 1 else 1
-    if L(p) <= 14: k = n
+    if L(p) <= 9: k = n
     lines = [p[:k], p[k:]]
     out.append({'s': p[0]['s'], 'e': p[-1]['e'], 'lines': [[{'t': w['t'], 's': w['s']} for w in l] for l in lines if l]})
 print('// Сгенерировано scripts/pages.py — правки слов в словаре fix там же')

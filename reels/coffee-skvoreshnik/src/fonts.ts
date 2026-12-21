@@ -30,4 +30,7 @@ export const C = {
   white: '#FFFFFF',
   pink: '#FF3D8B',
   orange: '#FF8A1F',
+  coffee: '#3A2418',
+  coffeeDeep: '#24150E',
+  crema: '#C8996A',
 };
