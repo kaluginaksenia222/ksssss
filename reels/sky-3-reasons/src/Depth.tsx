@@ -1,0 +1,372 @@
+import React, {useEffect, useState} from 'react';
+import {Audio, Video} from '@remotion/media';
+import {
+  AbsoluteFill,
+  Easing,
+  Img,
+  OffthreadVideo,
+  Sequence,
+  continueRender,
+  delayRender,
+  interpolate,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
+import {loadFont} from '@remotion/fonts';
+import {CARDS, CARDS_TO, CHAT, ITEMS, Item, SCENES} from './depth-data';
+
+// Стиль «Слово за головой»: крупное белое слово стоит за героиней, рядом — тонкие строки,
+// обводка от руки, световая полоса, живые карточки, переписка. Весь шрифт — только белый.
+// Правила и тайминги описаны в .claude/skills/depth-title-montage/SKILL.md
+
+const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
+const OUT = Easing.bezier(0.16, 1, 0.3, 1);
+const WHITE = '#FFFFFF';
+const SHADOW = 'drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 16px rgba(0,0,0,0.4))';
+const END = 1424;
+
+const fonts = Promise.all(
+  (['400', '500', '900'] as const).flatMap((weight) => [
+    loadFont({family: 'MontCyr', url: staticFile(`fonts/montserrat-cyrillic-${weight}-normal.woff2`), weight}),
+    loadFont({family: 'MontLat', url: staticFile(`fonts/montserrat-latin-${weight}-normal.woff2`), weight}),
+  ]),
+);
+const FONT = 'MontLat, MontCyr, sans-serif';
+const WEIGHT = {big: 900, beam: 900, bold: 500, thin: 400} as const;
+
+// Слово не выходит за безопасную зону (x 55–1025); с обводкой — уже, чтобы петля легла вокруг
+const fitCache: Record<string, number> = {};
+const fit = (it: Item): number => {
+  if (it.kind !== 'big' && it.kind !== 'beam') return it.size;
+  const key = it.text + it.at;
+  if (!fitCache[key]) {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    ctx.font = `900 200px ${FONT}`;
+    const n = it.text.length;
+    const w = ([...it.text].reduce((a, c) => a + ctx.measureText(c).width, 0) / 200 - 0.03 * n) * it.size + (it.gap ?? 0) * (n - 1);
+    const max = it.align === 'left' ? 1010 - it.x : it.oval ? 830 : 950;
+    fitCache[key] = it.size * Math.min(1, max / w);
+  }
+  return fitCache[key];
+};
+
+const place = (it: Item): React.CSSProperties => ({
+  position: 'absolute',
+  top: it.y,
+  left: it.align === 'right' ? undefined : it.x,
+  right: it.align === 'right' ? 1080 - it.x : undefined,
+  translate: it.align ? '0 -50%' : '-50% -50%',
+  whiteSpace: 'pre',
+  fontFamily: FONT,
+  fontWeight: WEIGHT[it.kind],
+  fontSize: fit(it),
+  lineHeight: 1,
+  letterSpacing: it.kind === 'big' || it.kind === 'beam' ? '-0.03em' : '-0.02em',
+  color: WHITE,
+});
+
+// Обводка от руки: незамкнутая петля рисуется вокруг слова
+const Oval: React.FC<{it: Item; t: number}> = ({it, t}) => {
+  const p = interpolate(t, [0.3, 0.85], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
+  const h = fit(it) * 1.75;
+  return (
+    <svg
+      viewBox="0 0 1000 300"
+      preserveAspectRatio="none"
+      style={{position: 'absolute', left: 58, width: 964, height: h, top: it.y - h / 2, overflow: 'visible', filter: SHADOW}}
+    >
+      <path
+        d="M 930 70 C 760 -5 300 -10 110 62 C -55 130 20 238 250 272 C 520 305 880 280 965 190 C 1020 120 900 40 690 22"
+        fill="none"
+        stroke={WHITE}
+        strokeWidth={4}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        pathLength={1}
+        strokeDasharray={`${p} 2`}
+        opacity={p > 0 ? 1 : 0}
+      />
+    </svg>
+  );
+};
+
+const Text: React.FC<{it: Item}> = ({it}) => {
+  const {fps} = useVideoConfig();
+  const t = useCurrentFrame() / fps - it.at;
+  const life = it.to - it.at;
+  if (t < 0 || t >= life) return null;
+  const out = interpolate(t, [life - 0.17, life], [0, 1], clamp);
+  const wrap: React.CSSProperties = {opacity: 1 - out, filter: out > 0 ? `blur(${out * 14}px)` : undefined};
+  const chars = [...it.text];
+
+  if (it.kind === 'beam') {
+    // Полоса света проходит слева направо и оставляет за собой слово
+    const p = interpolate(t, [0, 0.38], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
+    const glow = interpolate(t, [0, 0.06, 0.3, 0.46], [0, 1, 1, 0], clamp);
+    return (
+      <div style={wrap}>
+        <div style={{...place(it), filter: SHADOW}}>
+          <span style={{clipPath: `inset(-20% ${(1 - p) * 100}% -20% -5%)`, display: 'inline-block'}}>{it.text}</span>
+          <div
+            style={{
+              position: 'absolute',
+              top: '6%',
+              height: '88%',
+              width: `${22 * (1 - Math.abs(p - 0.5))}%`,
+              left: `${p * 88}%`,
+              background: WHITE,
+              opacity: glow,
+              filter: 'blur(7px)',
+              boxShadow: '0 0 50px 12px rgba(255,255,255,0.65)',
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const step = it.kind === 'big' ? 0.028 : 0.014;
+  const dur = it.kind === 'big' ? 0.3 : 0.24;
+  return (
+    <div style={wrap}>
+      <div style={{...place(it), filter: SHADOW}}>
+        {chars.map((ch, i) => {
+          const p = interpolate(t - i * step, [0, dur], [0, 1], {...clamp, easing: OUT});
+          return (
+            <span
+              key={i}
+              style={{
+                display: 'inline-block',
+                opacity: p,
+                marginRight: i < chars.length - 1 ? it.gap : undefined,
+                translate: it.kind === 'big' ? `${(1 - p) * 46}px 0` : `0 ${(1 - p) * 14}px`,
+                filter: p < 1 ? `blur(${(1 - p) * (it.kind === 'big' ? 18 : 7)}px)` : undefined,
+              }}
+            >
+              {ch === ' ' ? '\u00A0' : ch}
+            </span>
+          );
+        })}
+      </div>
+      {it.oval ? <Oval it={it} t={t} /> : null}
+    </div>
+  );
+};
+
+// Начала разделов: переход через размытие и мягкий свет
+const SOFT_CUTS = [150, 489, 744, 1002, 1233];
+
+const Shot: React.FC<{s: (typeof SCENES)[number]}> = ({s}) => {
+  const local = useCurrentFrame();
+  const len = s.to - s.f;
+  const scale = interpolate(local, [0, len], s.push, {...clamp, easing: Easing.inOut(Easing.sin)});
+  const inBlur = SOFT_CUTS.includes(s.f) || s.f === 0 ? interpolate(local, [0, 9], [26, 0], {...clamp, easing: OUT}) : 0;
+  const outBlur = SOFT_CUTS.includes(s.to) ? interpolate(local, [len - 5, len], [0, 22], clamp) : 0;
+  const blur = inBlur + outBlur;
+  // Слово появилось — фон за ним чуть темнеет, героиня остаётся светлой
+  const dim = s.dim * interpolate(local, [0, 8], [0.4, 1], clamp);
+  const move: React.CSSProperties = {width: 1080, height: 1920, position: 'absolute', transformOrigin: `${s.ox}px ${s.oy}px`, scale: String(scale)};
+  const here = ITEMS.filter((i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f);
+  return (
+    <AbsoluteFill style={{filter: blur > 0.2 ? `blur(${blur}px)` : undefined, scale: blur > 0.2 ? '1.04' : undefined}}>
+      <Video src={staticFile('source.mp4')} trimBefore={s.f} muted style={move} />
+      <AbsoluteFill
+        style={{
+          opacity: dim,
+          background: 'linear-gradient(180deg, rgba(0,0,0,0.75) 0%, #000 28%, #000 42%, rgba(0,0,0,0.25) 62%, transparent 75%)',
+        }}
+      />
+      <Sequence from={-s.f} layout="none">
+        {here.map((it) => (
+          <Text key={it.text + it.at} it={it} />
+        ))}
+      </Sequence>
+      {s.fg ? <OffthreadVideo transparent src={staticFile(`fg_${s.fg}.webm`)} muted style={move} /> : null}
+    </AbsoluteFill>
+  );
+};
+
+const Light: React.FC<{f: number; power: number}> = ({f, power}) => {
+  const k = useCurrentFrame() - f;
+  if (k < -4 || k > 12) return null;
+  return (
+    <AbsoluteFill
+      style={{
+        background: 'radial-gradient(circle at 50% 35%, #fff 0%, rgba(255,255,255,0.55) 75%)',
+        opacity: interpolate(k, [-4, 0, 12], [0, power, 0], clamp),
+      }}
+    />
+  );
+};
+
+const Cards: React.FC = () => {
+  const {fps} = useVideoConfig();
+  const t = useCurrentFrame() / fps;
+  return (
+    <>
+      {CARDS.map((c, i) => {
+        if (t < c.at || t >= CARDS_TO) return null;
+        const p = interpolate(t - c.at, [0, 0.4], [0, 1], {...clamp, easing: OUT});
+        const out = interpolate(t, [CARDS_TO - 0.17, CARDS_TO], [0, 1], clamp);
+        const side = c.x < 540 ? -1 : 1;
+        return (
+          <div
+            key={c.src}
+            style={{
+              position: 'absolute',
+              left: c.x,
+              top: c.y + Math.sin(t * 1.6 + i * 1.4) * 5,
+              width: 190,
+              height: 280,
+              borderRadius: 20,
+              overflow: 'hidden',
+              border: '4px solid #fff',
+              boxShadow: '0 14px 40px rgba(0,0,0,0.35)',
+              opacity: p * (1 - out),
+              translate: `${side * (1 - p) * 240}px 0`,
+              rotate: `${c.r + side * (1 - p) * 10}deg`,
+              filter: p < 1 || out > 0 ? `blur(${(1 - p) * 14 + out * 14}px)` : undefined,
+            }}
+          >
+            <Img src={staticFile(`depth/${c.src}.jpg`)} style={{width: '100%', height: '100%', objectFit: 'cover', scale: String(1.05 + (t - c.at) * 0.04)}} />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const Chat: React.FC = () => {
+  const {fps} = useVideoConfig();
+  const t = useCurrentFrame() / fps;
+  return (
+    <>
+      {CHAT.map((m) => {
+        if (t < m.from - 0.1) return null;
+        const p = interpolate(t, [m.from - 0.1, m.from + 0.2], [0, 1], {...clamp, easing: OUT});
+        const n = Math.floor(interpolate(t, [m.from, m.typed], [0, m.text.length], clamp));
+        const sent = interpolate(t, [m.sent, m.sent + 0.22], [0, 1], {...clamp, easing: OUT});
+        const cursor = t < m.sent && Math.floor(t * 3) % 2 === 0;
+        return (
+          <div
+            key={m.text}
+            style={{
+              position: 'absolute',
+              left: m.me ? 270 : 90,
+              width: 670,
+              top: m.y,
+              height: 88,
+              borderRadius: 44,
+              background: 'rgba(255,255,255,0.16)',
+              backdropFilter: 'blur(18px)',
+              border: '2px solid rgba(255,255,255,0.7)',
+              display: 'flex',
+              alignItems: 'center',
+              paddingLeft: 34,
+              boxSizing: 'border-box',
+              fontFamily: FONT,
+              fontWeight: 500,
+              fontSize: 38,
+              letterSpacing: '-0.02em',
+              color: WHITE,
+              opacity: p,
+              translate: `0 ${(1 - p) * 40}px`,
+              filter: p < 1 ? `blur(${(1 - p) * 10}px)` : undefined,
+            }}
+          >
+            {m.text.slice(0, n)}
+            <span style={{opacity: cursor ? 1 : 0, fontWeight: 400}}>|</span>
+            <svg width={56} height={56} viewBox="-28 -28 56 56" style={{position: 'absolute', right: 15}}>
+              <circle r={26} fill="none" stroke={WHITE} strokeWidth={2.5} />
+              <path d="M -9 -11 L 14 0 L -9 11 L -5 0 Z" fill={WHITE} opacity={1 - sent} transform={`translate(${sent * 26} 0)`} />
+              <path d="M -11 1 L -3 9 L 12 -8" fill="none" stroke={WHITE} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={`${sent} 2`} opacity={sent > 0 ? 1 : 0} />
+            </svg>
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+// ─── Звук ───
+// Чтобы поставить звуки заказчицы: положить файлы в public/sfx2 с этими же именами.
+const SFX = {
+  air: {file: 'whoosh-short', v: 0.16},
+  hit: {file: 'impact-bass-1', v: 0.11},
+  click: {file: 'click-soft', v: 0.22},
+  key: {file: 'key-press', v: 0.26},
+  type: {file: 'typing', v: 0.4},
+  send: {file: 'pop', v: 0.12},
+};
+const Sound: React.FC = () => {
+  const {fps} = useVideoConfig();
+  const list: [keyof typeof SFX, number, number?][] = [
+    ['hit', 0.05],
+    ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ['air', f / 30 - 0.2]),
+    ...[5.06, 16.5, 33.44].map((t): [keyof typeof SFX, number] => ['hit', t]),
+    // крупное слово — короткий воздух, кроме тех, что совпали со сменой сцены
+    ...ITEMS.filter((i) => i.kind === 'big' && !/^0\d$/.test(i.text) && !SOFT_CUTS.some((f) => Math.abs(f / 30 - i.at) < 0.5) && i.at > 0.2).map(
+      (i): [keyof typeof SFX, number] => ['air', i.at - 0.08],
+    ),
+    ...ITEMS.filter((i) => i.kind === 'beam').map((i): [keyof typeof SFX, number] => ['click', i.at + 0.05]),
+    ...CARDS.map((c): [keyof typeof SFX, number] => ['click', c.at + 0.05]),
+    ...ITEMS.filter((i) => i.text.startsWith('+')).map((i): [keyof typeof SFX, number] => ['key', i.at]),
+    ...CHAT.flatMap((m): [keyof typeof SFX, number, number?][] => [
+      ['type', m.from, m.typed - m.from],
+      ['send', m.sent],
+    ]),
+  ];
+  return (
+    <>
+      {list.map(([k, at, dur], i) => (
+        <Sequence key={i} name={`SFX ${k}`} from={Math.max(0, Math.round(at * fps))} durationInFrames={Math.round((dur ?? 2) * fps)} layout="none">
+          <Audio src={staticFile(`sfx2/${SFX[k].file}.wav`)} volume={SFX[k].v} />
+        </Sequence>
+      ))}
+    </>
+  );
+};
+
+export const Depth: React.FC = () => {
+  const [handle] = useState(() => delayRender('fonts'));
+  const [ready, setReady] = useState(false);
+  const frame = useCurrentFrame();
+  useEffect(() => {
+    fonts.then(() => setReady(true));
+  }, []);
+  // Слова измеряем (fit) только когда шрифт уже загружен
+  useEffect(() => {
+    if (ready) continueRender(handle);
+  }, [ready, handle]);
+  if (!ready) return null;
+  return (
+    <AbsoluteFill style={{backgroundColor: '#000'}}>
+      {SCENES.map((s) => (
+        <Sequence key={s.f} from={s.f} durationInFrames={s.to - s.f} layout="none">
+          <Shot s={s} />
+        </Sequence>
+      ))}
+      <Light f={0} power={0.5} />
+      {SOFT_CUTS.map((f) => (
+        <Light key={f} f={f} power={0.6} />
+      ))}
+      <Cards />
+      {ITEMS.filter((i) => !i.behind).map((it) => (
+        <Text key={it.text + it.at} it={it} />
+      ))}
+      <Chat />
+      <div
+        style={{
+          position: 'absolute', top: 240, right: 70, fontFamily: FONT, fontWeight: 500, fontSize: 24, letterSpacing: '0.04em',
+          color: WHITE, filter: SHADOW, opacity: interpolate(frame, [10, 22], [0, 1], clamp),
+        }}
+      >
+        SKY INFINITY POOL
+      </div>
+      <Audio src={staticFile('source.mp4')} />
+      <Sound />
+    </AbsoluteFill>
+  );
+};
+export const DEPTH_FRAMES = END;
