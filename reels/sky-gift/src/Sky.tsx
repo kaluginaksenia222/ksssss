@@ -256,6 +256,39 @@ const HookTitle: React.FC = () => {
   );
 };
 
+// Вариант A: как в её первом примере — блок строчных жирных строк одного размера, по левому краю
+const HookA: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  if (frame / fps > HOOK.out) {
+    return null;
+  }
+  const st: React.CSSProperties = {...titleMain, fontSize: 64, lineHeight: 0.95};
+  return (
+    <div style={{position: 'absolute', top: CHEST_TOP_HOOK, left: COL.left + 10, display: 'flex', flexDirection: 'column'}}>
+      <Reveal at={HOOK.num} until={HOOK.out} text="3 причины," style={st} />
+      <Reveal at={HOOK.sub} until={HOOK.out} text="почему пригласительный" style={st} />
+      <Reveal at={HOOK.sub + 0.4} until={HOOK.out} text="в SKY — лучший подарок" style={st} />
+      <Reveal at={HOOK.ny} until={HOOK.out} text="на Новый год" style={st} />
+    </div>
+  );
+};
+
+// Вариант B: коротко и по центру — одна крупная строка и одна мелкая
+const HookB: React.FC = () => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  if (frame / fps > HOOK.out) {
+    return null;
+  }
+  return (
+    <div style={{position: 'absolute', top: CHEST_TOP_HOOK + 40, left: COL.left, right: COL.right, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+      <Reveal at={HOOK.num} until={HOOK.out} text="3 причины" style={{...titleMain, fontSize: 88}} />
+      <Reveal at={HOOK.gift} until={HOOK.out} text="почему SKY — лучший подарок" style={{...titleSmall, fontSize: 38, marginTop: 10}} />
+    </div>
+  );
+};
+
 // Номер причины на груди: «1/»
 const ReasonNum: React.FC<{at: number; until: number; n: number}> = ({at, until, n}) => (
   <div style={{position: 'absolute', top: CHEST_TOP, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
@@ -310,10 +343,11 @@ const Captions: React.FC = () => {
   );
 };
 
+// Звуки сейчас выключены (заказчик: «убери звуки»), компонент не подключён.
 // Звуки — по списку заказчика, чистые (без звона) и тихие:
 // приближение/отдаление — воздух; выбор варианта — кнопка; появление анимации — мягкий подъём;
 // появление текста — щелчок мышки.
-const SoundEffects: React.FC = () => {
+export const SoundEffects: React.FC = () => {
   const {fps} = useVideoConfig();
   const sfx = (name: string, at: number, volume: number, dur = 1) => (
     <Sequence key={`${name}${at}`} name={`SFX ${name}`} from={Math.max(0, Math.round(at * fps))} durationInFrames={Math.round(dur * fps)}>
@@ -340,7 +374,7 @@ const SoundEffects: React.FC = () => {
   );
 };
 
-export const Sky: React.FC = () => {
+export const Sky: React.FC<{hook?: 'A' | 'B' | 'C'}> = ({hook = 'C'}) => {
   const [handle] = useState(() => delayRender('fonts'));
   useEffect(() => {
     fontsLoaded.then(() => continueRender(handle));
@@ -350,7 +384,7 @@ export const Sky: React.FC = () => {
     <AbsoluteFill style={{backgroundColor: '#000'}}>
       <Footage />
       <Flash at={HOOK.out} power={0.55} />
-      <HookTitle />
+      {hook === 'A' ? <HookA /> : hook === 'B' ? <HookB /> : <HookTitle />}
       {REASONS.map((r) => (
         <ReasonNum key={r.n} {...r} />
       ))}
@@ -366,7 +400,6 @@ export const Sky: React.FC = () => {
         src={staticFile('music.m4a')}
         volume={(f) => interpolate(f, [0, 8, (END - 0.8) * fps, END * fps], [0, 0.17, 0.17, 0], clamp)}
       />
-      <SoundEffects />
     </AbsoluteFill>
   );
 };
