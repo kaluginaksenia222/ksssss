@@ -141,8 +141,8 @@ const letters = (txt: string, t: number, at: number, step = 0.035) =>
 const HookTitle: React.FC<{t: number}> = ({t}) => {
   const o = 1 - ramp(t, T.hookEnd - 0.25, T.hookEnd);
   return (
-    <div style={{position: 'absolute', top: 430, width: W, textAlign: 'center', opacity: o}}>
-      <div style={{fontFamily: F.caps, fontWeight: 600, fontSize: 210, lineHeight: 0.86, color: C.white, letterSpacing: '-0.01em', textShadow: '0 6px 30px rgba(0,0,0,0.25)'}}>
+    <div style={{position: 'absolute', top: 400, width: W, textAlign: 'center', opacity: o}}>
+      <div style={{fontFamily: F.caps, fontWeight: 600, fontSize: 84, lineHeight: 0.86, color: C.white, letterSpacing: '-0.01em', textShadow: '0 6px 30px rgba(0,0,0,0.25)'}}>
         <div>{letters('ВКУСНЫЙ', t, 0.12)}</div>
         <div>{letters('КОФЕ', t, 0.42)}</div>
       </div>
@@ -152,8 +152,8 @@ const HookTitle: React.FC<{t: number}> = ({t}) => {
 const HookSub: React.FC<{t: number}> = ({t}) => {
   const p = ramp(t, 1.0, 1.4, out) * (1 - ramp(t, T.hookEnd - 0.25, T.hookEnd));
   return (
-    <div style={{position: 'absolute', left: 70, top: 300, opacity: p, transform: `translateX(${(1 - p) * -20}px)`}}>
-      <div style={{fontFamily: F.script, fontSize: 66, color: C.white, lineHeight: 1, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>в Екатеринбурге</div>
+    <div style={{position: 'absolute', left: 0, right: 0, textAlign: 'center', top: 590, opacity: p, transform: `translateY(${(1 - p) * 14}px)`}}>
+      <div style={{fontFamily: F.script, fontSize: 52, color: C.white, lineHeight: 1, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>в Екатеринбурге</div>
       <div style={{fontFamily: F.body, fontSize: 34, letterSpacing: '-0.04em', color: C.white, marginTop: 6, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>срочный рилс на коленке</div>
     </div>
   );
@@ -259,8 +259,8 @@ const Big120: React.FC<{t: number}> = ({t}) => {
   if (!inside(t, T.big120)) return null;
   const o = 1 - ramp(t, T.big120[1] - 0.2, T.big120[1]);
   return (
-    <div style={{position: 'absolute', top: 330, width: W, textAlign: 'center', opacity: o}}>
-      <div style={{fontFamily: F.caps, fontWeight: 600, fontSize: 470, lineHeight: 0.9, color: C.white, letterSpacing: '-0.02em', textShadow: '0 8px 40px rgba(0,0,0,0.3)'}}>
+    <div style={{position: 'absolute', top: 400, width: W, textAlign: 'center', opacity: o}}>
+      <div style={{fontFamily: F.caps, fontWeight: 600, fontSize: 150, lineHeight: 0.9, color: C.white, letterSpacing: '-0.02em', textShadow: '0 8px 40px rgba(0,0,0,0.3)'}}>
         {letters('120', t, 37.1, 0.07)}
       </div>
     </div>
@@ -272,8 +272,8 @@ const Sub120: React.FC<{t: number}> = ({t}) => {
   const q = ramp(t, 36.85, 37.15, out) * (1 - ramp(t, T.big120[1] - 0.2, T.big120[1]));
   return (
     <>
-      <div style={{position: 'absolute', left: 96, top: 330, opacity: q, fontFamily: F.body, fontSize: 40, letterSpacing: '-0.04em', color: C.white, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>более</div>
-      <div style={{position: 'absolute', right: 90, top: 760, opacity: p, transform: `translateY(${(1 - p) * 20}px) rotate(-5deg)`, fontFamily: F.script, fontSize: 92, color: C.white, textShadow: '0 2px 14px rgba(0,0,0,0.5)'}}>сиропов</div>
+      <div style={{position: 'absolute', left: 0, right: 0, textAlign: 'center', top: 350, opacity: q, fontFamily: F.body, fontSize: 34, letterSpacing: '-0.04em', color: C.white, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>более</div>
+      <div style={{position: 'absolute', left: 0, right: 0, textAlign: 'center', top: 545, opacity: p, transform: `translateY(${(1 - p) * 14}px)`, fontFamily: F.script, fontSize: 60, color: C.white, textShadow: '0 2px 14px rgba(0,0,0,0.5)'}}>сиропов</div>
     </>
   );
 };
@@ -282,8 +282,8 @@ const Sub120: React.FC<{t: number}> = ({t}) => {
 const FinalTitle: React.FC<{t: number}> = ({t}) => {
   if (!inside(t, T.final)) return null;
   return (
-    <div style={{position: 'absolute', top: 520, width: W, textAlign: 'center'}}>
-      <div style={{fontFamily: F.caps, fontWeight: 600, fontSize: 158, lineHeight: 0.9, color: C.white, letterSpacing: '-0.01em', textShadow: '0 6px 30px rgba(0,0,0,0.25)'}}>
+    <div style={{position: 'absolute', top: 400, width: W, textAlign: 'center'}}>
+      <div style={{fontFamily: F.caps, fontWeight: 600, fontSize: 80, lineHeight: 0.9, color: C.white, letterSpacing: '-0.01em', textShadow: '0 6px 30px rgba(0,0,0,0.25)'}}>
         {letters('СКВОРЕШНИК', t, 48.8, 0.03)}
       </div>
     </div>
@@ -293,8 +293,8 @@ const FinalSub: React.FC<{t: number}> = ({t}) => {
   const p = ramp(t, 49.66, 50.0, out);
   if (t < 49.6) return null;
   return (
-    <div style={{position: 'absolute', left: 90, top: 330, opacity: p, transform: `translateX(${(1 - p) * -20}px) rotate(-4deg)`}}>
-      <div style={{fontFamily: F.script, fontSize: 70, color: C.white, lineHeight: 1, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>обязательно</div>
+    <div style={{position: 'absolute', left: 0, right: 0, textAlign: 'center', top: 500, opacity: p, transform: `translateY(${(1 - p) * 14}px)`}}>
+      <div style={{fontFamily: F.script, fontSize: 52, color: C.white, lineHeight: 1, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>обязательно</div>
       <div style={{fontFamily: F.body, fontSize: 34, letterSpacing: '-0.04em', color: C.white, marginTop: 4, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>кафе Энтимати</div>
     </div>
   );
@@ -340,7 +340,7 @@ export const Reel: React.FC = () => {
   const hook = t < T.hookEnd + 0.05;
   const is120 = inside(t, T.big120);
   const fin = inside(t, T.final);
-  const showPerson = hook || is120 || fin;
+  const showPerson = false; // без текста за головой (просьба заказчика)
   const circleR = 300;
   const circleY = 760;
 
