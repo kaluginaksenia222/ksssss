@@ -90,7 +90,7 @@ const CHECKS = [
   {at: 37.44, text: 'Тапочки'},
   {at: 38.3, text: 'Парковка'},
 ];
-const CHECK = {from: 36.3, note: 39.48, until: 41.0};
+const CHECK = {from: 36.4, note: 39.48, until: 41.0};
 
 const CAPTION_OFF: [number, number][] = [
   [0, HOOK.out],
@@ -259,34 +259,14 @@ const HookTitle: React.FC = () => {
   );
 };
 
-// Метка причины «ПРИЧИНА 1 / 3» над головой: раскрывается от центра
-const ReasonTag: React.FC<{at: number; n: number}> = ({at, n}) => {
-  const {p, o, visible} = useRise(at, at + 2.4);
-  if (!visible) {
-    return null;
-  }
-  return (
-    <div style={{position: 'absolute', top: SAFE.top + 40, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: o}}>
-      <div
-        style={{
-          padding: '12px 26px',
-          borderRadius: 999,
-          border: '1.5px solid rgba(255,255,255,0.75)',
-          background: 'rgba(0,0,0,0.18)',
-          backdropFilter: 'blur(8px)',
-          clipPath: `inset(0 ${(1 - p) * 50}% 0 ${(1 - p) * 50}% round 999px)`,
-          fontFamily: HEAD,
-          fontWeight: 800,
-          fontSize: 30,
-          letterSpacing: '0.14em',
-          color: WHITE,
-        }}
-      >
-        ПРИЧИНА {n} / 3
-      </div>
-    </div>
-  );
-};
+// Метка причины «ПРИЧИНА 1 / 3» над головой — только текст, без рамок и плашек
+const ReasonTag: React.FC<{at: number; n: number}> = ({at, n}) => (
+  <div style={{position: 'absolute', top: SAFE.top + 40, left: 0, right: 0, display: 'flex', justifyContent: 'center'}}>
+    <Rise at={at} until={at + 2.4} style={{fontFamily: HEAD, fontWeight: 800, fontSize: 32, letterSpacing: '0.14em', color: WHITE}}>
+      ПРИЧИНА {n} / 3
+    </Rise>
+  </div>
+);
 
 // Заголовок на груди: крупная полупрозрачная цифра + слово, под ним мелкая строка
 const ChestTitle: React.FC<Title> = ({at, until, big, main, small, smallAt}) => {
@@ -316,41 +296,22 @@ const ChestTitle: React.FC<Title> = ({at, until, big, main, small, smallAt}) => 
   );
 };
 
-// Список «всё включено»: кружок → галочка в момент слова
+// Список «всё включено» — только текст: каждый пункт появляется в момент слова
 const Checklist: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   if (frame < CHECK.from * fps || frame >= CHECK.until * fps) {
     return null;
   }
+  const item: React.CSSProperties = {fontFamily: HEAD, fontWeight: 900, fontSize: 56, lineHeight: 1.05, textTransform: 'uppercase', color: WHITE};
   return (
-    <div style={{position: 'absolute', top: 990, left: COL.left + 20, display: 'flex', flexDirection: 'column', gap: 14}}>
-      {CHECKS.map((c, k) => {
-        const a = (CHECK.from + k * 0.08) * fps;
-        const rowP = interpolate(frame, [a, a + 8], [0, 1], {...clamp, easing: EASE.out});
-        const tick = interpolate(frame, [c.at * fps, c.at * fps + 6], [0, 1], {...clamp, easing: EASE.out});
-        const o = interpolate(frame, [CHECK.until * fps - 6, CHECK.until * fps], [1, 0], clamp);
-        return (
-          <div
-            key={c.text}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 18,
-              opacity: rowP * o,
-              translate: `${(1 - rowP) * -30}px 0px`,
-              filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.75)) drop-shadow(0 0 14px rgba(0,0,0,0.55))',
-            }}
-          >
-            <svg width={44} height={44} viewBox="0 0 44 44">
-              <circle cx={22} cy={22} r={19} stroke={WHITE} strokeWidth={2.5} fill={tick > 0 ? `rgba(255,255,255,${0.25 * tick})` : 'none'} />
-              <path d="M12 22.5 L19 29 L32 15" stroke={WHITE} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={30} strokeDashoffset={30 * (1 - tick)} />
-            </svg>
-            <span style={{fontFamily: HEAD, fontWeight: 800, fontSize: 50, color: WHITE, opacity: 0.55 + 0.45 * tick}}>{c.text}</span>
-          </div>
-        );
-      })}
-      <Rise at={CHECK.note} until={CHECK.until} style={{marginTop: 6, fontFamily: HEAD, fontWeight: 800, fontSize: 34, color: 'rgba(255,255,255,0.85)'}}>
+    <div style={{position: 'absolute', top: 990, left: COL.left + 20, display: 'flex', flexDirection: 'column'}}>
+      {CHECKS.map((c) => (
+        <Rise key={c.text} at={c.at} until={CHECK.until} style={item}>
+          {c.text}
+        </Rise>
+      ))}
+      <Rise at={CHECK.note} until={CHECK.until} style={{marginTop: 8, fontFamily: HEAD, fontWeight: 800, fontSize: 34, color: 'rgba(255,255,255,0.85)'}}>
         уже в стоимости
       </Rise>
     </div>
@@ -417,7 +378,7 @@ const SoundEffects: React.FC = () => {
   const WIND = 0.07;
   const MOUSE = 0.12;
   const CLICK = 0.14;
-  const REVEAL = 0.09;
+  const REVEAL = 0.09; // появление анимации (снежинки в хуке)
   return (
     <>
       {/* хук */}
@@ -431,8 +392,7 @@ const SoundEffects: React.FC = () => {
       {REASONS.map((r) => sfx('mouse', r.at, MOUSE, 0.3))}
       {TITLES.map((tt) => sfx('mouse', tt.at, MOUSE, 0.3))}
       {TITLES.filter((tt) => tt.small).map((tt) => sfx('mouse', tt.smallAt ?? tt.at + 0.3, MOUSE * 0.7, 0.3))}
-      {/* список: появление — блеск, каждая галочка — щелчок кнопки */}
-      {sfx('reveal', CHECK.from, REVEAL, 1.6)}
+      {/* список: каждый пункт — как выбор варианта, щелчок кнопки */}
       {CHECKS.map((c) => sfx('click', c.at, CLICK, 0.3))}
       {sfx('mouse', CHECK.note, MOUSE * 0.7, 0.3)}
     </>
