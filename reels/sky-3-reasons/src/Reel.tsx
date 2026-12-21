@@ -28,15 +28,15 @@ const END = 47.45;
 // Заголовки сверху. num — номер причины (мелко над заголовком), small — строка под ним.
 type Title = {from: number; to: number; lines: string[]; num?: string; small?: {text: string; at: number}; size?: number};
 const TITLES: Title[] = [
-  {from: 0.0, to: 4.95, lines: ['3 ПРИЧИНЫ'], size: 150},
+  {from: 0.0, to: 4.95, lines: ['3 ПРИЧИНЫ'], size: 75},
   {from: 5.06, to: 9.95, num: '01', lines: ['НАСТОЯЩИЙ', 'ОТДЫХ'], small: {text: 'не выезжая из Екатеринбурга', at: 8.48}},
   {from: 11.36, to: 16.2, lines: ['2 БАССЕЙНА'], small: {text: 'под открытым небом', at: 12.68}},
   {from: 16.52, to: 19.65, num: '02', lines: ['ВСЁ ДЛЯ', 'ОТДЫХА']},
-  {from: 22.24, to: 24.8, lines: ['VIP-КОМНАТА'], size: 130},
+  {from: 22.24, to: 24.8, lines: ['VIP-КОМНАТА'], size: 65},
   {from: 25.1, to: 29.15, lines: ['55 ЭТАЖ'], small: {text: 'бар с видом на город', at: 26.6}},
   {from: 31.84, to: 33.3, lines: ['ПАРЕНИЯ']},
   {from: 33.44, to: 36.3, num: '03', lines: ['НИ О ЧЁМ', 'НЕ ДУМАТЬ']},
-  {from: 36.42, to: 41.0, lines: ['ВСЁ ВКЛЮЧЕНО'], size: 128, small: {text: 'халат · полотенца · тапочки · парковка', at: 37.44}},
+  {from: 36.42, to: 41.0, lines: ['ВСЁ ВКЛЮЧЕНО'], size: 64, small: {text: 'халат · полотенца · тапочки · парковка', at: 37.44}},
   {from: 41.22, to: 45.2, lines: ['ОТПРАВЬ', 'ЭТО ВИДЕО']},
   {from: 45.4, to: END, lines: ['НАМЁК', 'ПОНЯТЕН']},
 ];
@@ -118,7 +118,7 @@ const TitleBlock: React.FC<{title: Title}> = ({title}) => {
   const {fps} = useVideoConfig();
   const t = frame / fps; // от начала заголовка
   const dur = title.to - title.from;
-  const size = title.size ?? 150;
+  const size = title.size ?? 75;
   const out = interpolate(t, [dur - 0.25, dur], [0, 1], clamp);
   let li = 0;
   return (
@@ -127,7 +127,7 @@ const TitleBlock: React.FC<{title: Title}> = ({title}) => {
         alignItems: 'center',
         justifyContent: 'center',
         // по центру экрана (хук чуть выше — под ним фраза)
-        paddingBottom: title.from === 0 ? 200 : 60,
+        paddingBottom: title.from === 0 ? 110 : 60,
         opacity: 1 - out,
         translate: `0 ${-out * 30}px`,
       }}
@@ -136,8 +136,8 @@ const TitleBlock: React.FC<{title: Title}> = ({title}) => {
         <div
           style={{
             fontFamily: SUB,
-            fontSize: 38,
-            letterSpacing: 6,
+            fontSize: 26,
+            letterSpacing: 4,
             color: 'rgba(255,255,255,0.85)',
             textShadow: SHADOW,
             marginBottom: 6,
@@ -187,10 +187,10 @@ const SmallLine: React.FC<{text: string; at: number}> = ({text, at}) => {
     <div
       style={{
         fontFamily: SUB,
-        fontSize: 42,
+        fontSize: 32,
         color: '#fff',
         textShadow: SHADOW,
-        marginTop: 14,
+        marginTop: 10,
         opacity: p,
         translate: `0 ${(1 - p) * 16}px`,
         filter: `blur(${(1 - p) * 6}px)`,
@@ -215,7 +215,7 @@ const HookLine: React.FC = () => {
             key={l.t}
             style={{
               fontFamily: SUB,
-              fontSize: 50,
+              fontSize: 38,
               lineHeight: 1.2,
               color: '#fff',
               textShadow: SHADOW,
