@@ -33,19 +33,19 @@ const fonts = Promise.all(
   ]),
 );
 const FONT = 'MontLat, MontCyr, sans-serif';
-const WEIGHT = {big: 900, beam: 900, bold: 500, thin: 400} as const;
+const WEIGHT = {hook: 900, big: 900, beam: 900, bold: 500, thin: 400} as const;
 
 // Слово не выходит за безопасную зону (x 55–1025); с обводкой — уже, чтобы петля легла вокруг
 const fitCache: Record<string, number> = {};
 const fit = (it: Item): number => {
-  if (it.kind !== 'big' && it.kind !== 'beam') return it.size;
+  if (it.kind === 'thin' || it.kind === 'bold') return it.size;
   const key = it.text + it.at;
   if (!fitCache[key]) {
     const ctx = document.createElement('canvas').getContext('2d')!;
     ctx.font = `900 200px ${FONT}`;
     const n = it.text.length;
     const w = ([...it.text].reduce((a, c) => a + ctx.measureText(c).width, 0) / 200 - 0.03 * n) * it.size + (it.gap ?? 0) * (n - 1);
-    const max = it.align === 'left' ? 1010 - it.x : it.oval ? 830 : 950;
+    const max = it.align === 'left' ? 1010 - it.x : it.oval ? 730 : 830;
     fitCache[key] = it.size * Math.min(1, max / w);
   }
   return fitCache[key];
@@ -62,9 +62,13 @@ const place = (it: Item): React.CSSProperties => ({
   fontWeight: WEIGHT[it.kind],
   fontSize: fit(it),
   lineHeight: 1,
-  letterSpacing: it.kind === 'big' || it.kind === 'beam' ? '-0.03em' : '-0.02em',
+  letterSpacing: it.kind !== 'thin' && it.kind !== 'bold' ? '-0.03em' : '-0.02em',
   color: WHITE,
 });
+
+// Хук: моменты прокрутки цифры и появления слова
+const HOOK_ROLL = [0, 0.18, 0.36];
+const HOOK_WORD = 0.5;
 
 // Обводка от руки: незамкнутая петля рисуется вокруг слова
 const Oval: React.FC<{it: Item; t: number}> = ({it, t}) => {
@@ -74,7 +78,7 @@ const Oval: React.FC<{it: Item; t: number}> = ({it, t}) => {
     <svg
       viewBox="0 0 1000 300"
       preserveAspectRatio="none"
-      style={{position: 'absolute', left: 58, width: 964, height: h, top: it.y - h / 2, overflow: 'visible', filter: SHADOW}}
+      style={{position: 'absolute', left: 115, width: 850, height: h, top: it.y - h / 2, overflow: 'visible', filter: SHADOW}}
     >
       <path
         d="M 930 70 C 760 -5 300 -10 110 62 C -55 130 20 238 250 272 C 520 305 880 280 965 190 C 1020 120 900 40 690 22"
@@ -99,6 +103,50 @@ const Text: React.FC<{it: Item}> = ({it}) => {
   const out = interpolate(t, [life - 0.17, life], [0, 1], clamp);
   const wrap: React.CSSProperties = {opacity: 1 - out, filter: out > 0 ? `blur(${out * 14}px)` : undefined};
   const chars = [...it.text];
+
+  if (it.kind === 'hook') {
+    const [num, word] = it.text.split(' ');
+    const size = fit(it);
+    return (
+      <div style={wrap}>
+        <div style={{...place(it), filter: SHADOW, display: 'flex', gap: size * 0.26}}>
+          {/* цифра прокручивается 1 → 2 → 3, как на счётчике */}
+          <span style={{position: 'relative', display: 'inline-block'}}>
+            <span style={{opacity: 0}}>{num}</span>
+            {HOOK_ROLL.map((at, k) => {
+              const p = k === 0 ? 1 : interpolate(t, [at, at + 0.14], [0, 1], {...clamp, easing: OUT});
+              const next = HOOK_ROLL[k + 1];
+              const q = next === undefined ? 0 : interpolate(t, [next, next + 0.14], [0, 1], {...clamp, easing: OUT});
+              return (
+                <span
+                  key={k}
+                  style={{
+                    position: 'absolute', inset: 0, textAlign: 'center', opacity: Math.min(p, 1 - q),
+                    translate: `0 ${(1 - p) * size * 0.7 - q * size * 0.7}px`,
+                    filter: p < 1 || q > 0 ? `blur(${(1 - p + q) * 12}px)` : undefined,
+                  }}
+                >
+                  {k + 1}
+                </span>
+              );
+            })}
+          </span>
+          {/* слово поднимается из-за головы, буквы — от середины к краям */}
+          <span>
+            {[...word].map((ch, i) => {
+              const d = Math.abs(i - (word.length - 1) / 2) * 0.04;
+              const p = interpolate(t - HOOK_WORD - d, [0, 0.42], [0, 1], {...clamp, easing: OUT});
+              return (
+                <span key={i} style={{display: 'inline-block', opacity: Math.min(1, p * 1.6), translate: `0 ${(1 - p) * size * 1.5}px`, filter: p < 1 ? `blur(${(1 - p) * 14}px)` : undefined}}>
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   if (it.kind === 'beam') {
     // Полоса света проходит слева направо и оставляет за собой слово
@@ -292,21 +340,26 @@ const Chat: React.FC = () => {
 // ─── Звук ───
 // Чтобы поставить звуки заказчицы: положить файлы в public/sfx2 с этими же именами.
 const SFX = {
-  air: {file: 'whoosh-short', v: 0.16},
-  hit: {file: 'impact-bass-1', v: 0.11},
-  click: {file: 'click-soft', v: 0.22},
-  key: {file: 'key-press', v: 0.26},
-  type: {file: 'typing', v: 0.4},
-  send: {file: 'pop', v: 0.12},
+  air: {file: 'whoosh-short', v: 0.1},
+  hit: {file: 'impact-bass-1', v: 0.065},
+  click: {file: 'click-soft', v: 0.13},
+  key: {file: 'key-press', v: 0.16},
+  type: {file: 'typing', v: 0.25},
+  send: {file: 'pop', v: 0.07},
 };
+const MUSIC = 0.14;
+const MUSIC_FROM = 16; // кадры: пауза в начале трека
 const Sound: React.FC = () => {
   const {fps} = useVideoConfig();
   const list: [keyof typeof SFX, number, number?][] = [
-    ['hit', 0.05],
+    // хук: щелчки счётчика, воздух на подъёме слова, мягкий удар в конце
+    ...HOOK_ROLL.map((t): [keyof typeof SFX, number] => ['key', t]),
+    ['air', HOOK_WORD - 0.1],
+    ['hit', HOOK_WORD + 0.12],
     ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ['air', f / 30 - 0.2]),
     ...[5.06, 16.5, 33.44].map((t): [keyof typeof SFX, number] => ['hit', t]),
     // крупное слово — короткий воздух, кроме тех, что совпали со сменой сцены
-    ...ITEMS.filter((i) => i.kind === 'big' && !/^0\d$/.test(i.text) && !SOFT_CUTS.some((f) => Math.abs(f / 30 - i.at) < 0.5) && i.at > 0.2).map(
+    ...ITEMS.filter((i) => i.kind === 'big' && !/^[123]$/.test(i.text) && !SOFT_CUTS.some((f) => Math.abs(f / 30 - i.at) < 0.5) && i.at > 0.2).map(
       (i): [keyof typeof SFX, number] => ['air', i.at - 0.08],
     ),
     ...ITEMS.filter((i) => i.kind === 'beam').map((i): [keyof typeof SFX, number] => ['click', i.at + 0.05]),
@@ -366,6 +419,12 @@ export const Depth: React.FC = () => {
       </div>
       <Audio src={staticFile('source.mp4')} />
       <Sound />
+      {/* Музыка заказчицы: тихо под голосом, плавно входит и уходит */}
+      <Audio
+        src={staticFile('bg.m4a')}
+        trimBefore={MUSIC_FROM}
+        volume={(f) => MUSIC * interpolate(f, [0, 8, END - 30, END - 1], [0, 1, 1, 0], clamp)}
+      />
     </AbsoluteFill>
   );
 };
