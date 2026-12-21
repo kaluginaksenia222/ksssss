@@ -41,7 +41,6 @@ const CHEST_TOP_HOOK = 1180; // в первом плане героиня сид
 // Крупность: резкий шаг 1.0 ↔ 1.14, между шагами — медленный наезд. Время = момент слова.
 const ZOOMS: [number, number][] = [
   [0, 1],
-  [2.9, 1.14], // лучший подарок
   [5.0, 1],
   [7.16, 1.14], // настоящий отдых
   [8.48, 1],
@@ -71,12 +70,13 @@ const ZOOM_SOUNDS = ZOOMS.filter(([t]) => t > 0 && !SRC_CUTS.some((c) => Math.ab
 const FACE = {x: 540, y: 920};
 const FACE_HOOK = {x: 540, y: 990};
 
-const HOOK = {num: 0.1, sub: 1.38, gift: 2.9, ny: 4.32, flakes: 0.35, out: 5.0};
+const HOOK = {num: 0.1, sub: 1.38, gift: 2.9, ny: 4.32, flakes: 0.35, zoomOut: 3.0, out: 5.0};
 // Номера причин «1/», «2/», «3/» — как в примере заказчика
+// «1/» и сразу крупно тезис (слова из речи)
 const REASONS = [
-  {at: 5.06, until: 6.25, n: 1},
-  {at: 16.52, until: 17.75, n: 2},
-  {at: 33.44, until: 34.75, n: 3},
+  {at: 5.06, until: 8.45, n: 1, lines: ['НАСТОЯЩИЙ', 'ОТДЫХ']},
+  {at: 16.52, until: 19.65, n: 2, lines: ['ВСЁ ДЛЯ', 'ОТДЫХА']},
+  {at: 33.44, until: 36.35, n: 3, lines: ['НИ О ЧЁМ', 'НЕ ДУМАТЬ']},
 ];
 
 // Заголовки на груди: крупная цифра + слово, под ним мелкая строка
@@ -98,7 +98,7 @@ const CHECKS = [
 const CHECK = {from: 36.4, note: 39.48, until: 41.0};
 
 const CAPTION_OFF: [number, number][] = [
-  [0, HOOK.sub - 0.05], // пока на экране только «3 ПРИЧИНЫ»; дальше речь хука идёт субтитрами под заголовком
+  [0, REASONS[0].at],
   ...REASONS.map((r): [number, number] => [r.at, r.until]),
   ...TITLES.map((t): [number, number] => [t.at, t.until]),
   [CHECK.from, CHECK.until],
@@ -147,7 +147,10 @@ const Footage: React.FC = () => {
   const prev = i > 0 ? ZOOMS[i - 1][1] : z;
   const step = interpolate(frame, [at * fps, at * fps + 3], [prev, z], {...clamp, easing: EASE.out});
   const drift = interpolate(t - at, [0, 4], [0, 0.03], clamp);
-  const fly = interpolate(frame, [0, 14], [1, 0], {...clamp, easing: EASE.out});
+  // хук: 0–3 с плавное приближение всего кадра, затем отдаление за 0,5 с
+  const hookIn = interpolate(frame, [0, HOOK.zoomOut * fps], [0, 0.22], {...clamp, easing: EASE.inOut});
+  const hookOut = interpolate(frame, [HOOK.zoomOut * fps, (HOOK.zoomOut + 0.5) * fps], [0, 0.22], {...clamp, easing: EASE.out});
+  const hookZoom = hookIn - hookOut;
   const o = t < 5 ? FACE_HOOK : FACE;
   return (
     <AbsoluteFill style={{backgroundColor: '#000'}}>
@@ -158,8 +161,7 @@ const Footage: React.FC = () => {
           width: 1080,
           height: 1920,
           transformOrigin: `${o.x}px ${o.y}px`,
-          scale: String(step + drift + fly * 0.35),
-          filter: `blur(${fly * 14}px)`,
+          scale: String(step + drift + hookZoom),
         }}
       />
     </AbsoluteFill>
@@ -210,12 +212,12 @@ const HookTitle: React.FC = () => {
   const out = interpolate(t, [HOOK.out - 0.2, HOOK.out], [1, 0], clamp);
   const top = CHEST_TOP_HOOK;
   const flakes = [
-    {x: 130, y: top + 20, s: 46, d: 0},
-    {x: 860, y: top + 10, s: 58, d: 0.1},
-    {x: 900, y: top + 190, s: 30, d: 0.2},
-    {x: 110, y: top + 200, s: 34, d: 0.15},
-    {x: 680, y: top - 20, s: 24, d: 0.25},
-    {x: 340, y: top - 10, s: 22, d: 0.3},
+    {x: 105, y: top + 110, s: 44, d: 0},
+    {x: 905, y: top + 30, s: 54, d: 0.1},
+    {x: 900, y: top + 250, s: 28, d: 0.2},
+    {x: 140, y: top + 250, s: 32, d: 0.15},
+    {x: 700, y: top - 10, s: 24, d: 0.25},
+    {x: 470, y: top - 30, s: 20, d: 0.3},
   ];
   return (
     <AbsoluteFill style={{opacity: out}}>
@@ -237,17 +239,30 @@ const HookTitle: React.FC = () => {
           </div>
         );
       })}
-      <div style={{position: 'absolute', top: top + 60, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
-        <Reveal at={HOOK.num} text="3 ПРИЧИНЫ" style={{...titleMain, fontSize: 96}} dur={0.4} />
+      <div style={{position: 'absolute', top: top + 20, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
+        <div style={{display: 'flex', flexDirection: 'column'}}>
+          <div style={{alignSelf: 'flex-start', marginBottom: 6}}>
+            <Reveal at={HOOK.sub} text="ПОЧЕМУ SKY" style={titleSmall} />
+          </div>
+          <Reveal at={HOOK.num} text="3 ПРИЧИНЫ" style={{...titleMain, fontSize: 112}} dur={0.4} />
+          <div style={{alignSelf: 'flex-end', marginTop: 8}}>
+            <Reveal at={HOOK.gift} text="ЛУЧШИЙ ПОДАРОК" style={titleSmall} />
+          </div>
+        </div>
       </div>
     </AbsoluteFill>
   );
 };
 
-// Номер причины на груди: «1/»
-const ReasonNum: React.FC<{at: number; until: number; n: number}> = ({at, until, n}) => (
-  <div style={{position: 'absolute', top: CHEST_TOP, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
-    <Reveal at={at} until={until} text={`${n}/`} style={{...titleBig, fontSize: 150}} dur={0.2} />
+// Номер причины «1/» и сразу под ним крупно тезис — посередине груди
+const ReasonNum: React.FC<{at: number; until: number; n: number; lines: string[]}> = ({at, until, n, lines}) => (
+  <div style={{position: 'absolute', top: CHEST_TOP - 30, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
+    <div style={{display: 'flex', flexDirection: 'column'}}>
+      <Reveal at={at} until={until} text={`${n}/`} style={{...titleMain, fontSize: 60}} dur={0.15} />
+      {lines.map((l, i) => (
+        <Reveal key={l} at={at + 0.15 + i * 0.12} until={until} text={l} style={{...titleMain, fontSize: 96}} />
+      ))}
+    </div>
   </div>
 );
 
