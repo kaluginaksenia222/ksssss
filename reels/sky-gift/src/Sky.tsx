@@ -76,7 +76,7 @@ const HOOK = {num: 0.1, sub: 1.38, gift: 2.9, ny: 4.32, flakes: 0.35, zoomOut: 3
 const REASONS = [
   {at: 5.06, until: 8.45, n: 1, lines: ['НАСТОЯЩИЙ', 'ОТДЫХ']},
   {at: 16.52, until: 19.65, n: 2, lines: ['ВСЁ ДЛЯ', 'ОТДЫХА']},
-  {at: 33.44, until: 36.35, n: 3, lines: ['НИ О ЧЁМ', 'НЕ ДУМАТЬ']},
+  {at: 33.44, until: 36.35, n: 3, lines: ['НИ О ЧЁМ', 'НЕ ДУМАТЬ'], top: 940, strong: true}, // в коридоре ниже — белые полотенца
 ];
 
 // Заголовки на груди: крупная цифра + слово, под ним мелкая строка
@@ -255,8 +255,8 @@ const HookTitle: React.FC = () => {
 };
 
 // Номер причины «1/» и сразу под ним крупно тезис — посередине груди
-const ReasonNum: React.FC<{at: number; until: number; n: number; lines: string[]}> = ({at, until, n, lines}) => (
-  <div style={{position: 'absolute', top: CHEST_TOP - 30, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
+const ReasonNum: React.FC<{at: number; until: number; n: number; lines: string[]; top?: number; strong?: boolean}> = ({at, until, n, lines, top, strong}) => (
+  <div style={{position: 'absolute', top: top ?? CHEST_TOP - 30, filter: strong ? 'drop-shadow(0 0 18px rgba(0,0,0,0.55))' : undefined, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
     <div style={{display: 'flex', flexDirection: 'column'}}>
       <Reveal at={at} until={until} text={`${n}/`} style={{...titleMain, fontSize: 60}} dur={0.15} />
       {lines.map((l, i) => (
