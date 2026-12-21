@@ -52,7 +52,7 @@ const HOOK_END = 4.95;
 // Верх блока заголовка: ниже лица и ниже надписи SKY TEAM на футболке.
 // С полотенцами и в финале (там надпись ниже) — сразу под подбородком.
 const TITLE_TOP = 1310;
-const titleTop = (from: number) => (from >= 41.1 ? 1115 : from >= 33.4 ? 1075 : from === 25.1 ? 1345 : TITLE_TOP);
+const titleTop = (from: number) => (from >= 41.1 ? 1470 : from >= 33.4 ? 1075 : from === 25.1 ? 1345 : TITLE_TOP);
 
 // Субтитры прячем, когда те же слова уже стоят заголовком
 const CAPTION_OFF: [number, number][] = [
@@ -64,6 +64,8 @@ const CAPTION_OFF: [number, number][] = [
   [12.6, 13.75],
   [34.75, 36.3],
   [36.4, 41.1],
+  // финал: под надписью SKY TEAM место только для заголовка
+  [41.1, END],
 ];
 
 // Высота субтитров: под заголовком; в финале — между заголовком и надписью на футболке
@@ -82,8 +84,7 @@ const ZOOMS = [
   {at: 27.93, scale: 1.0},
   {at: 33.44, scale: 1.1},
   {at: 36.42, scale: 1.0},
-  {at: 41.22, scale: 1.0},
-  {at: 45.4, scale: 1.0},
+  {at: 41.1, scale: 1.15},
 ];
 
 const Footage: React.FC = () => {
@@ -102,7 +103,9 @@ const Footage: React.FC = () => {
         style={{
           width: 1080,
           height: 1920,
-          transformOrigin: '50% 40%',
+          // в финале кадр растёт от нижнего края: лицо и надпись на футболке поднимаются,
+          // под надписью остаётся место для текста
+          transformOrigin: t >= 41.1 ? '50% 100%' : '50% 40%',
           scale: String(z.scale + drift + slam),
           filter: `blur(${slam * 30}px)`,
         }}
@@ -288,24 +291,7 @@ const Corners: React.FC = () => {
   );
 };
 
-// Звуки: удар + свуш в хуке, свуш на каждой причине, «поп» на фактах, блеск на финале
-const SFX: {name: string; at: number; vol: number}[] = [
-  {name: 'impact', at: 0, vol: 0.55},
-  {name: 'whoosh', at: 0, vol: 0.35},
-  {name: 'pop', at: 2.64, vol: 0.25},
-  ...TITLES.slice(1).flatMap((t) =>
-    t.num
-      ? [
-          {name: 'whoosh', at: t.from - 0.08, vol: 0.32},
-          {name: 'impact', at: t.from, vol: 0.3},
-        ]
-      : [{name: 'pop', at: t.from, vol: 0.3}],
-  ),
-  {name: 'shimmer', at: 45.4, vol: 0.3},
-];
-
-// Общая громкость звуков (по просьбе — тише в 2 раза)
-const SFX_GAIN = 0.5;
+// Звуков-эффектов нет (по просьбе убраны): только голос и фоновая музыка
 
 export const Reel: React.FC = () => {
   const {fps} = useVideoConfig();
@@ -333,11 +319,6 @@ export const Reel: React.FC = () => {
         trimBefore={f(0.55)}
         volume={(fr) => 0.1 * interpolate(fr, [0, 10, f(END) - 25, f(END)], [0, 1, 1, 0], clamp)}
       />
-      {SFX.map((s, i) => (
-        <Sequence key={i} from={Math.max(0, f(s.at))} durationInFrames={f(1.5)} layout="none">
-          <Audio src={staticFile(`sfx/${s.name}.wav`)} volume={s.vol * SFX_GAIN} />
-        </Sequence>
-      ))}
     </AbsoluteFill>
   );
 };
