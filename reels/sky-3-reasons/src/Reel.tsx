@@ -15,7 +15,9 @@ import {SUB, TITLE, fontsLoaded} from './fonts';
 import {PAGES} from './transcript';
 
 // «3 причины, почему пригласительный в SKY — лучший подарок на Новый год».
-// Только текст, без плашек: заголовки капсом сверху, тонкие субтитры по 2 слова на груди.
+// Весь текст — внутри безопасной зоны Instagram (guides/safe-zone-mask.png):
+// x 50–1035 (ниже y 1095 — до 950), y 225–1552.
+// Только текст, без плашек: заголовки капсом по центру экрана, тонкие субтитры по 2 слова на груди.
 // Время — секунды по расшифровке голоса.
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
@@ -26,11 +28,11 @@ const END = 47.45;
 // Заголовки сверху. num — номер причины (мелко над заголовком), small — строка под ним.
 type Title = {from: number; to: number; lines: string[]; num?: string; small?: {text: string; at: number}; size?: number};
 const TITLES: Title[] = [
-  {from: 0.0, to: 4.95, lines: ['3 ПРИЧИНЫ'], size: 170},
+  {from: 0.0, to: 4.95, lines: ['3 ПРИЧИНЫ'], size: 150},
   {from: 5.06, to: 9.95, num: '01', lines: ['НАСТОЯЩИЙ', 'ОТДЫХ'], small: {text: 'не выезжая из Екатеринбурга', at: 8.48}},
   {from: 11.36, to: 16.2, lines: ['2 БАССЕЙНА'], small: {text: 'под открытым небом', at: 12.68}},
   {from: 16.52, to: 19.65, num: '02', lines: ['ВСЁ ДЛЯ', 'ОТДЫХА']},
-  {from: 22.24, to: 24.8, lines: ['VIP-КОМНАТА']},
+  {from: 22.24, to: 24.8, lines: ['VIP-КОМНАТА'], size: 130},
   {from: 25.1, to: 29.15, lines: ['55 ЭТАЖ'], small: {text: 'бар с видом на город', at: 26.6}},
   {from: 31.84, to: 33.3, lines: ['ПАРЕНИЯ']},
   {from: 33.44, to: 36.3, num: '03', lines: ['НИ О ЧЁМ', 'НЕ ДУМАТЬ']},
@@ -120,7 +122,16 @@ const TitleBlock: React.FC<{title: Title}> = ({title}) => {
   const out = interpolate(t, [dur - 0.25, dur], [0, 1], clamp);
   let li = 0;
   return (
-    <AbsoluteFill style={{alignItems: 'center', top: 210, opacity: 1 - out, translate: `0 ${-out * 30}px`}}>
+    <AbsoluteFill
+      style={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        // по центру экрана (хук чуть выше — под ним фраза)
+        paddingBottom: title.from === 0 ? 200 : 60,
+        opacity: 1 - out,
+        translate: `0 ${-out * 30}px`,
+      }}
+    >
       {title.num ? (
         <div
           style={{
@@ -196,7 +207,7 @@ const HookLine: React.FC = () => {
   const {fps} = useVideoConfig();
   const out = interpolate(frame / fps, [HOOK_END - 0.25, HOOK_END], [1, 0], clamp);
   return (
-    <AbsoluteFill style={{alignItems: 'center', top: 405, opacity: out}}>
+    <AbsoluteFill style={{alignItems: 'center', top: 965, opacity: out}}>
       {HOOK_LINE.map((l) => {
         const p = interpolate(frame - l.at * fps, [0, 9], [0, 1], {...clamp, easing: OUT});
         return (
@@ -243,6 +254,9 @@ const Captions: React.FC = () => {
           color: '#fff',
           textShadow: SHADOW,
           display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          maxWidth: 800,
           gap: 14,
           translate: `0 ${(1 - p) * 10}px`,
         }}
@@ -261,7 +275,7 @@ const Captions: React.FC = () => {
 const Corners: React.FC = () => {
   const frame = useCurrentFrame();
   const o = interpolate(frame, [12, 24], [0, 0.85], clamp);
-  const st: React.CSSProperties = {position: 'absolute', top: 110, fontFamily: SUB, fontSize: 28, color: '#fff', textShadow: SHADOW, opacity: o};
+  const st: React.CSSProperties = {position: 'absolute', top: 240, fontFamily: SUB, fontSize: 28, color: '#fff', textShadow: SHADOW, opacity: o};
   return (
     <AbsoluteFill>
       <div style={{...st, left: 70}}>подарок на Новый год</div>
