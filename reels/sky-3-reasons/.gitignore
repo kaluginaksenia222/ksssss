@@ -15,3 +15,5 @@ public/*.mp4
 public/*.webm
 out/
 renders/
+# Музыку не храним в репозитории
+public/*.m4a

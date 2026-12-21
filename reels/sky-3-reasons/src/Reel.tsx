@@ -34,7 +34,7 @@ const TITLES: Title[] = [
   {from: 25.1, to: 29.15, lines: ['55 ЭТАЖ'], small: {text: 'бар с видом на город', at: 26.6}},
   {from: 31.84, to: 33.3, lines: ['ПАРЕНИЯ']},
   {from: 33.44, to: 36.3, num: '03', lines: ['НИ О ЧЁМ', 'НЕ ДУМАТЬ']},
-  {from: 36.42, to: 41.0, lines: ['ВСЁ ВКЛЮЧЕНО'], small: {text: 'халат · полотенца · тапочки · парковка', at: 37.44}},
+  {from: 36.42, to: 41.0, lines: ['ВСЁ ВКЛЮЧЕНО'], size: 128, small: {text: 'халат · полотенца · тапочки · парковка', at: 37.44}},
   {from: 41.22, to: 45.2, lines: ['ОТПРАВЬ', 'ЭТО ВИДЕО']},
   {from: 45.4, to: END, lines: ['НАМЁК', 'ПОНЯТЕН']},
 ];
@@ -60,7 +60,7 @@ const CAPTION_OFF: [number, number][] = [
 ];
 
 // Высота субтитров: на чёрной футболке; в финале — ниже надписи на ней
-const CAP_TOP = (t: number) => (t >= 41.1 ? 1530 : 1380);
+const CAP_TOP = (t: number) => (t >= 41.1 ? 1265 : 1380);
 
 // Крупность: резкий шаг на каждой причине и факте, медленный наезд внутри
 const ZOOMS = [
@@ -76,7 +76,7 @@ const ZOOMS = [
   {at: 33.44, scale: 1.1},
   {at: 36.42, scale: 1.0},
   {at: 41.22, scale: 1.1},
-  {at: 45.4, scale: 1.18},
+  {at: 45.4, scale: 1.0},
 ];
 
 const Footage: React.FC = () => {
@@ -306,11 +306,11 @@ export const Reel: React.FC = () => {
       <HookLine />
       <Captions />
       <Audio src={staticFile('source.mp4')} />
-      {/* Фоновая музыка: тихо, плавно входит и уходит */}
+      {/* Фоновая музыка (трек заказчицы): тихо под голосом, плавно входит и уходит */}
       <Audio
-        src={staticFile('music/calm_pad.wav')}
-        loop
-        volume={(fr) => 0.16 * interpolate(fr, [0, 15, f(END) - 30, f(END)], [0, 1, 1, 0], clamp)}
+        src={staticFile('bg.m4a')}
+        trimBefore={f(0.55)}
+        volume={(fr) => 0.1 * interpolate(fr, [0, 10, f(END) - 25, f(END)], [0, 1, 1, 0], clamp)}
       />
       {SFX.map((s, i) => (
         <Sequence key={i} from={Math.max(0, f(s.at))} durationInFrames={f(1.5)} layout="none">
