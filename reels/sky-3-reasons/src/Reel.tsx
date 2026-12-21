@@ -34,7 +34,7 @@ const TITLES: Title[] = [
   {from: 16.52, to: 19.65, num: '02', lines: ['ВСЁ ДЛЯ ОТДЫХА']},
   {from: 22.24, to: 24.8, lines: ['VIP-КОМНАТА'], size: 65},
   {from: 25.1, to: 29.15, lines: ['55 ЭТАЖ'], small: {text: 'бар с видом на город', at: 26.6}},
-  {from: 31.84, to: 33.3, lines: ['ИНДИВИДУАЛЬНЫЕ ПАРЕНИЯ']},
+  {from: 31.84, to: 33.3, lines: ['ИНДИВИДУАЛЬНЫЕ', 'ПАРЕНИЯ']},
   {from: 33.44, to: 36.3, num: '03', lines: ['НИ О ЧЁМ НЕ ДУМАТЬ']},
   {from: 36.42, to: 41.0, lines: ['ВСЁ ВКЛЮЧЕНО'], size: 64, small: {text: 'халат · полотенца · тапочки · парковка', at: 37.44}},
   {from: 41.22, to: 45.2, lines: ['ОТПРАВЬ ЭТО ВИДЕО']},
@@ -52,7 +52,7 @@ const HOOK_END = 4.95;
 // Верх блока заголовка: ниже лица и ниже надписи SKY TEAM на футболке.
 // С полотенцами и в финале (там надпись ниже) — сразу под подбородком.
 const TITLE_TOP = 1310;
-const titleTop = (from: number) => (from >= 41.1 ? 1412 : from >= 33.4 ? 1075 : from === 25.1 || from === 31.84 ? 1350 : TITLE_TOP);
+const titleTop = (from: number) => (from >= 41.1 ? 1424 : from >= 33.4 ? 1075 : from === 25.1 ? 1350 : from === 31.84 ? 1378 : TITLE_TOP);
 
 // Субтитры прячем, когда те же слова уже стоят заголовком
 const CAPTION_OFF: [number, number][] = [
@@ -68,12 +68,14 @@ const CAPTION_OFF: [number, number][] = [
 ];
 
 // Высота субтитров: под заголовком (в финале — тоже под надписью на футболке)
-const CAP_TOP = (t: number) => (t >= 41.1 ? 1490 : t >= 33.4 ? 1200 : 1495);
+const CAP_TOP = (t: number) => (t >= 41.1 ? 1497 : t >= 33.4 ? 1200 : 1495);
 
-// Крупность: резкий шаг на каждой причине и факте, медленный наезд внутри
+// Крупность: плавно, без рывков — кадр медленно приближается и отдаляется
+// от точки к точке (мягкий разгон и торможение). В финале (после склейки в 41.1) —
+// своя крупность от нижнего края, чтобы под надписью на футболке поместился текст.
 const ZOOMS = [
   {at: 0, scale: 1.0},
-  {at: 2.64, scale: 1.1},
+  {at: 2.64, scale: 1.08},
   {at: 5.06, scale: 1.0},
   {at: 7.84, scale: 1.1},
   {at: 10.17, scale: 1.0},
@@ -83,15 +85,25 @@ const ZOOMS = [
   {at: 27.93, scale: 1.0},
   {at: 33.44, scale: 1.1},
   {at: 36.42, scale: 1.0},
-  {at: 41.1, scale: 1.3},
+  {at: 41.1, scale: 1.06},
 ];
+const FINAL = {at: 41.1, scale: 1.3};
+const SMOOTH = Easing.inOut(Easing.sin);
+
+const zoomAt = (t: number) => {
+  if (t >= FINAL.at) return FINAL.scale + interpolate(t - FINAL.at, [0, 6.4], [0, 0.03], clamp);
+  return interpolate(
+    t,
+    ZOOMS.map((z) => z.at),
+    ZOOMS.map((z) => z.scale),
+    {...clamp, easing: SMOOTH},
+  );
+};
 
 const Footage: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = frame / fps;
-  const z = ZOOMS.reduce((acc, item) => (t >= item.at ? item : acc), ZOOMS[0]);
-  const drift = interpolate(t - z.at, [0, 6], [0, 0.03], clamp);
   // Хук: кадр влетает из приближения с размытием
   const slam = interpolate(frame, [0, 9], [0.35, 0], {...clamp, easing: OUT});
   return (
@@ -105,7 +117,7 @@ const Footage: React.FC = () => {
           // в финале кадр растёт от нижнего края: лицо и надпись на футболке поднимаются,
           // под надписью остаётся место для текста
           transformOrigin: t >= 41.1 ? '50% 100%' : '50% 40%',
-          scale: String(z.scale + drift + slam),
+          scale: String(zoomAt(t) + slam),
           filter: `blur(${slam * 30}px)`,
         }}
       />
@@ -119,7 +131,60 @@ const Flash: React.FC = () => {
   return <AbsoluteFill style={{backgroundColor: '#fff', opacity: interpolate(frame, [0, 6], [0.6, 0], clamp)}} />;
 };
 
-// Буквы поднимаются из-под линии со смазом, уходят вверх с растворением
+const titleText = (size: number): React.CSSProperties => ({
+  fontFamily: TITLE,
+  fontWeight: 600,
+  fontSize: size,
+  lineHeight: 0.95,
+  letterSpacing: -1,
+  color: '#fff',
+  whiteSpace: 'pre',
+  textShadow: SHADOW,
+});
+
+// Заголовки причин: печатная машинка — буквы появляются по одной, за ними мигает курсор.
+// Ненапечатанные буквы прозрачные, поэтому строка не «ездит» по центру.
+const TYPE_STEP = 0.05; // секунд на букву
+const Typed: React.FC<{lines: string[]; size: number; t: number}> = ({lines, size, t}) => {
+  const total = lines.join('').length;
+  const typed = Math.min(total, Math.floor(t / TYPE_STEP) + 1);
+  const doneAt = total * TYPE_STEP;
+  const cursorOn = t < doneAt ? true : t < doneAt + 1.2 && Math.floor((t - doneAt) / 0.3) % 2 === 1;
+  let idx = 0;
+  return (
+    <>
+      {lines.map((line) => (
+        <div key={line} style={{display: 'flex', height: size * 1.02, paddingTop: size * 0.04}}>
+          {line.split('').map((ch, i) => {
+            const n = idx++;
+            const shown = n < typed;
+            const isLast = n === typed - 1;
+            return (
+              <span key={i} style={{...titleText(size), opacity: shown ? 1 : 0, position: 'relative'}}>
+                {ch}
+                {isLast && cursorOn ? (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      right: -size * 0.1,
+                      top: size * 0.08,
+                      width: Math.max(3, size * 0.06),
+                      height: size * 0.82,
+                      backgroundColor: '#fff',
+                      boxShadow: SHADOW,
+                    }}
+                  />
+                ) : null}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+};
+
+// Остальные заголовки: буквы поднимаются из-под линии со смазом, уходят вверх с растворением
 const TitleBlock: React.FC<{title: Title}> = ({title}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -153,33 +218,30 @@ const TitleBlock: React.FC<{title: Title}> = ({title}) => {
           {title.num} / 03
         </div>
       ) : null}
-      {title.lines.map((line) => (
-        <div key={line} style={{display: 'flex', overflow: 'hidden', height: size * 1.02, paddingTop: size * 0.04}}>
-          {line.split('').map((ch, i) => {
-            const k = (t - (li++ * 0.025)) * fps;
-            const p = interpolate(k, [0, 9], [0, 1], {...clamp, easing: OUT});
-            return (
-              <span
-                key={i}
-                style={{
-                  fontFamily: TITLE,
-                  fontWeight: 600,
-                  fontSize: size,
-                  lineHeight: 0.95,
-                  letterSpacing: -1,
-                  color: '#fff',
-                  whiteSpace: 'pre',
-                  textShadow: SHADOW,
-                  translate: `0 ${(1 - p) * size * 0.9}px`,
-                  filter: `blur(${(1 - p) * 8}px)`,
-                }}
-              >
-                {ch}
-              </span>
-            );
-          })}
-        </div>
-      ))}
+      {title.num ? (
+        <Typed lines={title.lines} size={size} t={t} />
+      ) : (
+        title.lines.map((line) => (
+          <div key={line} style={{display: 'flex', overflow: 'hidden', height: size * 1.02, paddingTop: size * 0.04}}>
+            {line.split('').map((ch, i) => {
+              const k = (t - li++ * 0.025) * fps;
+              const p = interpolate(k, [0, 9], [0, 1], {...clamp, easing: OUT});
+              return (
+                <span
+                  key={i}
+                  style={{
+                    ...titleText(size),
+                    translate: `0 ${(1 - p) * size * 0.9}px`,
+                    filter: `blur(${(1 - p) * 8}px)`,
+                  }}
+                >
+                  {ch}
+                </span>
+              );
+            })}
+          </div>
+        ))
+      )}
       {title.small ? <SmallLine text={title.small.text} at={title.small.at - title.from} /> : null}
     </AbsoluteFill>
   );
