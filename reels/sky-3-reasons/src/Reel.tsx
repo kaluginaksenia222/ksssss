@@ -29,16 +29,16 @@ const END = 47.45;
 type Title = {from: number; to: number; lines: string[]; num?: string; small?: {text: string; at: number}; size?: number};
 const TITLES: Title[] = [
   {from: 0.0, to: 4.95, lines: ['3 ПРИЧИНЫ'], size: 75},
-  {from: 5.06, to: 9.95, num: '01', lines: ['НАСТОЯЩИЙ', 'ОТДЫХ'], small: {text: 'не выезжая из Екатеринбурга', at: 8.48}},
+  {from: 5.06, to: 9.95, num: '01', lines: ['НАСТОЯЩИЙ ОТДЫХ'], small: {text: 'не выезжая из Екатеринбурга', at: 8.48}},
   {from: 11.36, to: 16.2, lines: ['2 БАССЕЙНА'], small: {text: 'под открытым небом', at: 12.68}},
-  {from: 16.52, to: 19.65, num: '02', lines: ['ВСЁ ДЛЯ', 'ОТДЫХА']},
+  {from: 16.52, to: 19.65, num: '02', lines: ['ВСЁ ДЛЯ ОТДЫХА']},
   {from: 22.24, to: 24.8, lines: ['VIP-КОМНАТА'], size: 65},
   {from: 25.1, to: 29.15, lines: ['55 ЭТАЖ'], small: {text: 'бар с видом на город', at: 26.6}},
   {from: 31.84, to: 33.3, lines: ['ПАРЕНИЯ']},
-  {from: 33.44, to: 36.3, num: '03', lines: ['НИ О ЧЁМ', 'НЕ ДУМАТЬ']},
+  {from: 33.44, to: 36.3, num: '03', lines: ['НИ О ЧЁМ НЕ ДУМАТЬ']},
   {from: 36.42, to: 41.0, lines: ['ВСЁ ВКЛЮЧЕНО'], size: 64, small: {text: 'халат · полотенца · тапочки · парковка', at: 37.44}},
-  {from: 41.22, to: 45.2, lines: ['ОТПРАВЬ', 'ЭТО ВИДЕО']},
-  {from: 45.4, to: END, lines: ['НАМЁК', 'ПОНЯТЕН']},
+  {from: 41.22, to: 45.2, lines: ['ОТПРАВЬ ЭТО ВИДЕО']},
+  {from: 45.4, to: END, lines: ['НАМЁК ПОНЯТЕН']},
 ];
 
 // Хук: под заголовком фраза собирается по словам вместо субтитров
@@ -48,6 +48,11 @@ const HOOK_LINE = [
   {t: 'на Новый год', at: 4.14},
 ];
 const HOOK_END = 4.95;
+
+// Верх блока заголовка: ниже лица и ниже надписи SKY TEAM на футболке.
+// С полотенцами и в финале (там надпись ниже) — сразу под подбородком.
+const TITLE_TOP = 1310;
+const titleTop = (from: number) => (from >= 33.4 ? 1075 : from === 25.1 ? 1345 : TITLE_TOP);
 
 // Субтитры прячем, когда те же слова уже стоят заголовком
 const CAPTION_OFF: [number, number][] = [
@@ -61,8 +66,8 @@ const CAPTION_OFF: [number, number][] = [
   [36.4, 41.1],
 ];
 
-// Высота субтитров: на чёрной футболке; в финале — ниже надписи на ней
-const CAP_TOP = (t: number) => (t >= 41.1 ? 1265 : 1380);
+// Высота субтитров: под заголовком; в финале — между заголовком и надписью на футболке
+const CAP_TOP = (t: number) => (t >= 41.1 ? 1185 : t >= 33.4 ? 1200 : 1495);
 
 // Крупность: резкий шаг на каждой причине и факте, медленный наезд внутри
 const ZOOMS = [
@@ -125,9 +130,8 @@ const TitleBlock: React.FC<{title: Title}> = ({title}) => {
     <AbsoluteFill
       style={{
         alignItems: 'center',
-        justifyContent: 'center',
-        // по центру экрана (хук чуть выше — под ним фраза)
-        paddingBottom: title.from === 0 ? 110 : 60,
+        // ниже лица, на груди
+        top: titleTop(title.from),
         opacity: 1 - out,
         translate: `0 ${-out * 30}px`,
       }}
@@ -207,7 +211,7 @@ const HookLine: React.FC = () => {
   const {fps} = useVideoConfig();
   const out = interpolate(frame / fps, [HOOK_END - 0.25, HOOK_END], [1, 0], clamp);
   return (
-    <AbsoluteFill style={{alignItems: 'center', top: 965, opacity: out}}>
+    <AbsoluteFill style={{alignItems: 'center', top: TITLE_TOP + 95, opacity: out}}>
       {HOOK_LINE.map((l) => {
         const p = interpolate(frame - l.at * fps, [0, 9], [0, 1], {...clamp, easing: OUT});
         return (
@@ -279,7 +283,7 @@ const Corners: React.FC = () => {
   return (
     <AbsoluteFill>
       <div style={{...st, left: 70}}>подарок на Новый год</div>
-      <div style={{...st, right: 70}}>SKY</div>
+      <div style={{...st, right: 70}}>SKY INFINITY POOL</div>
     </AbsoluteFill>
   );
 };
