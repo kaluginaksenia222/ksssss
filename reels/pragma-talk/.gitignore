@@ -1,0 +1,12 @@
+node_modules/
+out/
+renders/
+src_in/
+work/
+public/*.mp4
+public/*.mov
+public/*.jpg
+public/*.png
+public/*.wav
+public/mask/
+public/cut/
