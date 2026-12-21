@@ -411,11 +411,12 @@ export const Depth: React.FC = () => {
       <Chat />
       <div
         style={{
-          position: 'absolute', top: 240, right: 70, fontFamily: FONT, fontWeight: 500, fontSize: 24, letterSpacing: '0.04em',
+          position: 'absolute', top: 240, left: 70, right: 70, display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontWeight: 500, fontSize: 24, letterSpacing: '0.04em',
           color: WHITE, filter: SHADOW, opacity: interpolate(frame, [10, 22], [0, 1], clamp),
         }}
       >
-        SKY INFINITY POOL
+        <span>ЕКАТЕРИНБУРГ</span>
+        <span>SKY INFINITY POOL</span>
       </div>
       <Audio src={staticFile('source.mp4')} />
       <Sound />
