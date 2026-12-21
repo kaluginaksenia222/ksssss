@@ -65,7 +65,7 @@ const layout = (t: number, frame: number): Layout => {
     scale *= 1 - 0.4 * p;
     round = 40 * p;
   }
-  if (inside(t, T.circle)) {
+  if (false && inside(t, T.circle)) { // круг отключён: заказчик просит не убирать голову в круг
     tx += 540 - cx;
     ty += 760 - cy;
     scale *= 0.35 + 0.65 * pop(t, T.circle[0], 0.38);
@@ -338,7 +338,6 @@ export const Reel: React.FC = () => {
   const L = layout(t, frame);
 
   const hook = t < T.hookEnd + 0.05;
-  const is120 = inside(t, T.big120);
   const fin = inside(t, T.final);
   const showPerson = false; // без текста за головой (просьба заказчика)
   const circleR = 300;
@@ -375,7 +374,7 @@ export const Reel: React.FC = () => {
       <PillStack t={t} a={44.4} b={47.3} items={[{w: 'попкорн', at: 44.54, icon: 'check'}, {w: 'ириска', at: 45.38, icon: 'check'}]} />
       <Taste t={t} />
 
-      {L.circle && (
+      {false && (
         <>
           <div style={{position: 'absolute', top: circleY - circleR - 110, width: W, textAlign: 'center', fontFamily: F.script, fontSize: 64, color: C.coffee, opacity: ramp(t, 20.1, 20.4, out)}}>я вчера увидела</div>
           <ListCard t={t} />
