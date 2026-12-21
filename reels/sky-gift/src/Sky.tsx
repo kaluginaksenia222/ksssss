@@ -23,8 +23,7 @@ import {PAGES} from './transcript';
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const END = 47.47;
 
-const GOLD = 'linear-gradient(180deg, #FFF4D2 0%, #F5D58A 38%, #D9A646 62%, #FCE7AE 100%)';
-const GOLD_SOLID = '#F3CC74';
+const WHITE = '#FFFFFF';
 
 // Смены сцен в исходнике (по кадрам) — на них тихий свуш
 const SRC_CUTS = [5, 10.17, 13.03, 14.7, 16.3, 19.7, 20.73, 21.7, 22.7, 23.73, 24.8, 27.93, 29.33, 33.4, 41.1];
@@ -111,7 +110,7 @@ const Flash: React.FC<{at: number; power: number}> = ({at, power}) => {
   return (
     <AbsoluteFill
       style={{
-        background: 'radial-gradient(circle at 50% 40%, #FFF6DA 0%, #FFD27A 45%, rgba(255,170,60,0.6) 100%)',
+        background: 'radial-gradient(circle at 50% 40%, #FFFFFF 0%, rgba(255,255,255,0.7) 55%, rgba(255,255,255,0.35) 100%)',
         opacity: v,
         mixBlendMode: 'screen',
       }}
@@ -157,46 +156,39 @@ const Snow: React.FC<{from: number; to: number; count: number}> = ({from, to, co
   );
 };
 
-// Гирлянда: провод провисает по верху кадра, лампочки мигают
-const Garland: React.FC<{from: number; to: number}> = ({from, to}) => {
+// Белые снежинки на нитях сверху кадра: опускаются и покачиваются
+const HangingFlakes: React.FC<{from: number; to: number}> = ({from, to}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = frame / fps;
   if (t < from - 0.1 || t > to + 0.6) {
     return null;
   }
-  const drop = spring({frame: frame - Math.round(from * fps), fps, config: {damping: 11, stiffness: 120}});
   const up = interpolate(t, [to, to + 0.5], [0, 1], {...clamp, easing: EASE.in});
-  const dy = interpolate(drop, [0, 1], [-260, 0]) - up * 300;
-  const N = 11;
-  const colors = ['#FFD36B', '#FF4B4B', '#7CFF9B', '#FFF3D6', '#FF8A3D'];
-  const yAt = (x: number) => 60 + 140 * (1 - Math.pow((x - 540) / 600, 2)); // провисание
-  const path = new Array(41)
-    .fill(0)
-    .map((_, k) => {
-      const x = -60 + (k / 40) * 1200;
-      return `${k === 0 ? 'M' : 'L'}${x.toFixed(1)},${yAt(x).toFixed(1)}`;
-    })
-    .join(' ');
+  const items = [
+    {x: 110, len: 150, size: 90, d: 0},
+    {x: 300, len: 70, size: 56, d: 0.12},
+    {x: 790, len: 110, size: 70, d: 0.06},
+    {x: 970, len: 190, size: 100, d: 0.18},
+  ];
   return (
-    <AbsoluteFill style={{translate: `0px ${dy}px`}}>
-      <svg width={1080} height={400} style={{position: 'absolute', top: 0, left: 0, overflow: 'visible'}}>
-        <path d={path} stroke="#1F3A26" strokeWidth={5} fill="none" />
-        {new Array(N).fill(0).map((_, k) => {
-          const x = 40 + (k / (N - 1)) * 1000;
-          const y = yAt(x) + 6;
-          const c = colors[k % colors.length];
-          const tw = 0.55 + 0.45 * Math.sin(t * 5 + k * 1.7); // мерцание
-          return (
-            <g key={k}>
-              <circle cx={x} cy={y + 20} r={34} fill={c} opacity={0.28 * tw} style={{filter: 'blur(10px)'}} />
-              <rect x={x - 6} y={y - 4} width={12} height={10} rx={2} fill="#2D3B2F" />
-              <ellipse cx={x} cy={y + 18} rx={10} ry={15} fill={c} opacity={0.55 + 0.45 * tw} />
-              <ellipse cx={x - 3} cy={y + 12} rx={3} ry={5} fill="#fff" opacity={0.7} />
-            </g>
-          );
-        })}
-      </svg>
+    <AbsoluteFill style={{pointerEvents: 'none'}}>
+      {items.map((it, k) => {
+        const p = spring({frame: frame - Math.round((from + it.d) * fps), fps, config: {damping: 9, stiffness: 90}});
+        const y = interpolate(p, [0, 1], [-it.len - it.size - 40, 0]) - up * (it.len + it.size + 80);
+        const sway = Math.sin(t * 1.6 + k * 1.3) * 5;
+        return (
+          <div
+            key={k}
+            style={{position: 'absolute', left: it.x, top: y, transformOrigin: '0px 0px', rotate: `${sway}deg`}}
+          >
+            <div style={{position: 'absolute', left: -0.75, top: 0, width: 1.5, height: it.len, background: 'rgba(255,255,255,0.7)'}} />
+            <div style={{position: 'absolute', left: -it.size / 2, top: it.len - 4, filter: 'drop-shadow(0 0 10px rgba(255,255,255,0.55)) drop-shadow(0 3px 8px rgba(0,0,0,0.3))'}}>
+              <Flake size={it.size} spin={t * 12 * (k % 2 ? -1 : 1)} />
+            </div>
+          </div>
+        );
+      })}
     </AbsoluteFill>
   );
 };
@@ -214,15 +206,11 @@ const HookTitle: React.FC = () => {
   const p1 = p(HOOK.title);
   const p2 = p(HOOK.gift);
   const p3 = p(HOOK.ny);
-  const shine = interpolate(t, [HOOK.title, HOOK.title + 1.4], [-40, 140], clamp);
   const script: React.CSSProperties = {
     fontFamily: FONTS.accent,
     fontSize: 104,
     lineHeight: 1.05,
-    backgroundImage: GOLD,
-    WebkitBackgroundClip: 'text',
-    backgroundClip: 'text',
-    color: 'transparent',
+    color: WHITE,
     filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.8)) drop-shadow(0 0 14px rgba(0,0,0,0.75)) drop-shadow(0 0 30px rgba(0,0,0,0.5))',
     padding: '0 20px',
   };
@@ -235,10 +223,7 @@ const HookTitle: React.FC = () => {
           fontSize: 80,
           letterSpacing: '0.02em',
           lineHeight: 1,
-          backgroundImage: `linear-gradient(100deg, #E8B95A 0%, #FFE9B0 ${shine - 15}%, #FFFFFF ${shine}%, #FFE9B0 ${shine + 15}%, #D49A3A 100%)`,
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
+          color: WHITE,
           filter: `drop-shadow(0 5px 16px rgba(0,0,0,0.55)) blur(${(1 - p1) * 10}px)`,
           scale: String(interpolate(p1, [0, 1], [1.5, 1])),
           opacity: Math.min(1, p1 * 2),
@@ -260,7 +245,7 @@ const HookTitle: React.FC = () => {
 const Flake: React.FC<{size: number; spin: number}> = ({size, spin}) => (
   <svg width={size} height={size} viewBox="-12 -12 24 24" style={{rotate: `${spin}deg`}}>
     {[0, 60, 120].map((a) => (
-      <g key={a} transform={`rotate(${a})`} stroke={GOLD_SOLID} strokeWidth={1.6} strokeLinecap="round">
+      <g key={a} transform={`rotate(${a})`} stroke={WHITE} strokeWidth={1.6} strokeLinecap="round">
         <line x1={0} y1={-10} x2={0} y2={10} />
         <line x1={0} y1={-6} x2={-3} y2={-9} />
         <line x1={0} y1={-6} x2={3} y2={-9} />
@@ -291,7 +276,7 @@ const ReasonTag: React.FC<{at: number; n: number}> = ({at, n}) => {
           padding: '14px 28px',
           borderRadius: 999,
           background: 'rgba(20, 16, 10, 0.38)',
-          border: '1.5px solid rgba(243, 204, 116, 0.75)',
+          border: '1.5px solid rgba(255, 255, 255, 0.7)',
           backdropFilter: 'blur(10px)',
           boxShadow: '0 6px 24px rgba(0,0,0,0.25)',
           scale: String(interpolate(p, [0, 1], [0.6, 1])),
@@ -299,8 +284,8 @@ const ReasonTag: React.FC<{at: number; n: number}> = ({at, n}) => {
         }}
       >
         <Flake size={30} spin={f * 2} />
-        <span style={{fontFamily: FONTS.heading, fontWeight: 800, fontSize: 32, letterSpacing: '0.12em', color: '#FFF4DA'}}>
-          ПРИЧИНА <span style={{color: GOLD_SOLID}}>{n}</span> / 3
+        <span style={{fontFamily: FONTS.heading, fontWeight: 800, fontSize: 32, letterSpacing: '0.12em', color: WHITE}}>
+          ПРИЧИНА {n} / 3
         </span>
       </div>
     </div>
@@ -346,9 +331,7 @@ const Captions: React.FC = () => {
               letterSpacing: '0.01em',
               opacity: f < 0 ? 0 : 1,
               scale: String(interpolate(p, [0, 1], [0.8, 1])),
-              ...(w.key
-                ? {backgroundImage: GOLD, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent'}
-                : {color: '#FFFFFF'}),
+              color: WHITE,
               filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.55)) drop-shadow(0 6px 18px rgba(0,0,0,0.35))',
             }}
           >
@@ -370,20 +353,20 @@ const SoundEffects: React.FC = () => {
   return (
     <>
       {/* хук: удар и бубенцы на влёте, «дзинь» на подарке, блеск на «Новый год» */}
-      {sfx('impact', 0, 0.3)}
-      {sfx('jingle', 0.05, 0.35, 1.4)}
-      {sfx('bell', HOOK.gift, 0.3, 2)}
-      {sfx('shimmer', HOOK.ny - 0.1, 0.3, 1.6)}
-      {sfx('whoosh', HOOK.out - 0.15, 0.2, 0.6)}
+      {sfx('impact', 0, 0.12)}
+      {sfx('jingle', 0.05, 0.14, 1.4)}
+      {sfx('bell', HOOK.gift, 0.12, 2)}
+      {sfx('shimmer', HOOK.ny - 0.1, 0.12, 1.6)}
+      {sfx('whoosh', HOOK.out - 0.15, 0.08, 0.6)}
       {/* причины: колокольчик */}
-      {REASONS.map((r) => sfx('bell', r.at, 0.22, 2))}
+      {REASONS.map((r) => sfx('bell', r.at, 0.088, 2))}
       {/* резкие приближения и смены сцен — тихий свуш */}
-      {PUNCHES.map((t) => sfx('whoosh', t - 0.12, 0.12, 0.6))}
-      {SRC_CUTS.filter((c) => c > HOOK.out + 0.2).map((t) => sfx('whoosh', t - 0.12, 0.1, 0.6))}
+      {PUNCHES.map((t) => sfx('whoosh', t - 0.12, 0.048, 0.6))}
+      {SRC_CUTS.filter((c) => c > HOOK.out + 0.2).map((t) => sfx('whoosh', t - 0.12, 0.04, 0.6))}
       {/* финал: бубенцы на снегу, блеск на «Новый год» */}
-      {sfx('jingle', FINALE, 0.25, 1.4)}
-      {sfx('shimmer', 44.48, 0.28, 1.6)}
-      {sfx('bell', 46.5, 0.25, 1.2)}
+      {sfx('jingle', FINALE, 0.1, 1.4)}
+      {sfx('shimmer', 44.48, 0.112, 1.6)}
+      {sfx('bell', 46.5, 0.1, 1.2)}
     </>
   );
 };
@@ -399,8 +382,8 @@ export const Sky: React.FC = () => {
       <Footage />
       <Snow from={0} to={HOOK.out + 0.6} count={70} />
       <Snow from={FINALE} to={END + 1} count={55} />
-      <Garland from={0.05} to={HOOK.out} />
-      <Garland from={FINALE} to={END + 1} />
+      <HangingFlakes from={0.05} to={HOOK.out} />
+      <HangingFlakes from={FINALE} to={END + 1} />
       <Flash at={0} power={0.85} />
       <Flash at={HOOK.ny} power={0.35} />
       <Flash at={44.58} power={0.3} />
