@@ -98,7 +98,7 @@ const CHECKS = [
 const CHECK = {from: 36.4, note: 39.48, until: 41.0};
 
 const CAPTION_OFF: [number, number][] = [
-  [0, HOOK.out],
+  [0, HOOK.sub - 0.05], // пока на экране только «3 ПРИЧИНЫ»; дальше речь хука идёт субтитрами под заголовком
   ...REASONS.map((r): [number, number] => [r.at, r.until]),
   ...TITLES.map((t): [number, number] => [t.at, t.until]),
   [CHECK.from, CHECK.until],
@@ -196,11 +196,10 @@ const Flake: React.FC<{size: number; spin: number}> = ({size, spin}) => (
 );
 
 const titleBig: React.CSSProperties = {fontFamily: HEAD, fontWeight: 900, lineHeight: 0.82, letterSpacing: '-0.04em'};
-const titleMain: React.CSSProperties = {fontFamily: HEAD, fontWeight: 900, fontSize: 76, lineHeight: 0.92, letterSpacing: '-0.035em'};
-const titleSmall: React.CSSProperties = {fontFamily: HEAD, fontWeight: 800, fontSize: 36, lineHeight: 1.05, letterSpacing: '-0.02em'};
+const titleMain: React.CSSProperties = {fontFamily: HEAD, fontWeight: 900, fontSize: 76, lineHeight: 0.95, letterSpacing: '-0.01em', textTransform: 'uppercase'};
+const titleSmall: React.CSSProperties = {fontFamily: HEAD, fontWeight: 800, fontSize: 34, lineHeight: 1.1, letterSpacing: '0.02em', textTransform: 'uppercase'};
 
-// Хук посередине груди: «3 причины», рядом мелкая строка, под ними «лучший подарок на Новый год»;
-// снежинки — только вокруг этого заголовка
+// Хук посередине груди: только «3 ПРИЧИНЫ» капсом; снежинки — только вокруг этого заголовка
 const HookTitle: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -211,12 +210,12 @@ const HookTitle: React.FC = () => {
   const out = interpolate(t, [HOOK.out - 0.2, HOOK.out], [1, 0], clamp);
   const top = CHEST_TOP_HOOK;
   const flakes = [
-    {x: 120, y: top - 40, s: 48, d: 0},
-    {x: 880, y: top - 60, s: 62, d: 0.1},
-    {x: 900, y: top + 190, s: 32, d: 0.2},
-    {x: 95, y: top + 240, s: 36, d: 0.15},
-    {x: 690, y: top - 90, s: 26, d: 0.25},
-    {x: 330, y: top - 80, s: 22, d: 0.3},
+    {x: 130, y: top + 20, s: 46, d: 0},
+    {x: 860, y: top + 10, s: 58, d: 0.1},
+    {x: 900, y: top + 190, s: 30, d: 0.2},
+    {x: 110, y: top + 200, s: 34, d: 0.15},
+    {x: 680, y: top - 20, s: 24, d: 0.25},
+    {x: 340, y: top - 10, s: 22, d: 0.3},
   ];
   return (
     <AbsoluteFill style={{opacity: out}}>
@@ -238,54 +237,10 @@ const HookTitle: React.FC = () => {
           </div>
         );
       })}
-      <div style={{position: 'absolute', top, left: COL.left, right: COL.right, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-        <div style={{display: 'flex', alignItems: 'flex-end', gap: 14}}>
-          <Reveal at={HOOK.num} text="3" style={{...titleBig, fontSize: 190}} />
-          <div style={{paddingBottom: 4}}>
-            <Reveal at={HOOK.sub} text="почему пригласительный" style={titleSmall} />
-            <Reveal at={HOOK.sub + 0.25} text="в SKY" style={titleSmall} />
-            <Reveal at={HOOK.num + 0.4} text="причины" style={{...titleMain, fontSize: 84}} />
-          </div>
-        </div>
-        <div style={{marginTop: 16, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-          <Reveal at={HOOK.gift} text="лучший подарок" style={{...titleMain, fontSize: 58}} />
-          <Reveal at={HOOK.ny} text="на Новый год" style={{...titleSmall, fontSize: 42}} />
-        </div>
+      <div style={{position: 'absolute', top: top + 60, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
+        <Reveal at={HOOK.num} text="3 ПРИЧИНЫ" style={{...titleMain, fontSize: 96}} dur={0.4} />
       </div>
     </AbsoluteFill>
-  );
-};
-
-// Вариант A: как в её первом примере — блок строчных жирных строк одного размера, по левому краю
-const HookA: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  if (frame / fps > HOOK.out) {
-    return null;
-  }
-  const st: React.CSSProperties = {...titleMain, fontSize: 64, lineHeight: 0.95};
-  return (
-    <div style={{position: 'absolute', top: CHEST_TOP_HOOK, left: COL.left + 10, display: 'flex', flexDirection: 'column'}}>
-      <Reveal at={HOOK.num} until={HOOK.out} text="3 причины," style={st} />
-      <Reveal at={HOOK.sub} until={HOOK.out} text="почему пригласительный" style={st} />
-      <Reveal at={HOOK.sub + 0.4} until={HOOK.out} text="в SKY — лучший подарок" style={st} />
-      <Reveal at={HOOK.ny} until={HOOK.out} text="на Новый год" style={st} />
-    </div>
-  );
-};
-
-// Вариант B: коротко и по центру — одна крупная строка и одна мелкая
-const HookB: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  if (frame / fps > HOOK.out) {
-    return null;
-  }
-  return (
-    <div style={{position: 'absolute', top: CHEST_TOP_HOOK + 40, left: COL.left, right: COL.right, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-      <Reveal at={HOOK.num} until={HOOK.out} text="3 причины" style={{...titleMain, fontSize: 88}} />
-      <Reveal at={HOOK.gift} until={HOOK.out} text="почему SKY — лучший подарок" style={{...titleSmall, fontSize: 38, marginTop: 10}} />
-    </div>
   );
 };
 
@@ -374,7 +329,7 @@ export const SoundEffects: React.FC = () => {
   );
 };
 
-export const Sky: React.FC<{hook?: 'A' | 'B' | 'C'}> = ({hook = 'C'}) => {
+export const Sky: React.FC = () => {
   const [handle] = useState(() => delayRender('fonts'));
   useEffect(() => {
     fontsLoaded.then(() => continueRender(handle));
@@ -384,7 +339,7 @@ export const Sky: React.FC<{hook?: 'A' | 'B' | 'C'}> = ({hook = 'C'}) => {
     <AbsoluteFill style={{backgroundColor: '#000'}}>
       <Footage />
       <Flash at={HOOK.out} power={0.55} />
-      {hook === 'A' ? <HookA /> : hook === 'B' ? <HookB /> : <HookTitle />}
+      <HookTitle />
       {REASONS.map((r) => (
         <ReasonNum key={r.n} {...r} />
       ))}
