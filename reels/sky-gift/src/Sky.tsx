@@ -16,8 +16,9 @@ import {PAGES} from './transcript';
 
 // Рилс «Пригласительный в SKY — лучший подарок на Новый год».
 // Исходник уже смонтирован: склеек и вставок поверх не добавляем.
-// Правила заказчика (DESIGN.md, раздел 0): текст только белый, снежинки только на заголовке хука,
-// всё в безопасной зоне маски, каждые ≤3 с что-то происходит, звуки — по её списку и тихо.
+// Правила заказчика (DESIGN.md, раздел 0): только текст, чисто белый, заголовки посередине груди,
+// снежинки только у заголовка хука, всё в безопасной зоне маски, каждые ≤3 с что-то происходит,
+// звуки чистые и тихие — по её списку.
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const END = 47.47;
@@ -29,10 +30,13 @@ const HEAD = `"Platform LC", ${FONTS.heading}`;
 const BODY = `"Platform", ${FONTS.body}`;
 
 // Безопасная зона по маске заказчика (720×1280 → 1080×1920).
-// Справа внизу (ниже 1095 px) — кнопки Instagram, там зона уже: до 950 px.
+// Ниже 1095 px справа кнопки Instagram — правая граница 950 px.
 const SAFE = {left: 52, right: 1032, top: 225, bottom: 1550, notchY: 1095, notchRight: 950};
-// Колонка для текста ниже выреза
 const COL = {left: 70, right: 1080 - SAFE.notchRight + 18};
+
+// Заголовки — посередине груди
+const CHEST_TOP = 1110;
+const CHEST_TOP_HOOK = 1180; // в первом плане героиня сидит ниже
 
 // Крупность: резкий шаг 1.0 ↔ 1.14, между шагами — медленный наезд. Время = момент слова.
 const ZOOMS: [number, number][] = [
@@ -60,21 +64,22 @@ const ZOOMS: [number, number][] = [
   [45.4, 1],
   [46.5, 1.14], // понятный
 ];
-// Смены сцен в исходнике: на них шаг крупности уже есть в самом видео, звук не ставим
+// Смены сцен в исходнике: шаг крупности там уже есть в самом видео, звук не ставим
 const SRC_CUTS = [5, 10.17, 13.03, 14.7, 16.3, 19.7, 20.73, 21.7, 22.7, 23.73, 24.8, 27.93, 29.33, 33.4, 41.1];
 const ZOOM_SOUNDS = ZOOMS.filter(([t]) => t > 0 && !SRC_CUTS.some((c) => Math.abs(c - t) < 0.1)).map(([t]) => t);
 
 const FACE = {x: 540, y: 920};
-const FACE_HOOK = {x: 540, y: 990}; // в первом плане (кресло) героиня сидит ниже
+const FACE_HOOK = {x: 540, y: 990};
 
 const HOOK = {num: 0.1, sub: 1.38, gift: 2.9, ny: 4.32, flakes: 0.35, out: 5.0};
+// Номера причин «1/», «2/», «3/» — как в примере заказчика
 const REASONS = [
-  {at: 5.06, n: 1},
-  {at: 16.52, n: 2},
-  {at: 33.44, n: 3},
+  {at: 5.06, until: 6.25, n: 1},
+  {at: 16.52, until: 17.75, n: 2},
+  {at: 33.44, until: 34.75, n: 3},
 ];
 
-// Заголовки на груди (средняя зона маски). big — крупная полупрозрачная цифра, как в примере заказчика
+// Заголовки на груди: крупная цифра + слово, под ним мелкая строка
 type Title = {at: number; until: number; big?: string; main: string; small?: string; smallAt?: number};
 const TITLES: Title[] = [
   {at: 11.36, until: 13.75, big: '2', main: 'бассейна', small: 'под открытым небом', smallAt: 12.68},
@@ -83,53 +88,52 @@ const TITLES: Title[] = [
   {at: 31.84, until: 33.3, main: 'парения', small: 'индивидуальные', smallAt: 31.9},
   {at: 43.88, until: 45.35, main: 'подарок', small: 'на Новый год', smallAt: 44.58},
 ];
-// Список «всё включено»: галочка ставится в момент слова
+// Список «всё включено»: каждый пункт появляется в момент слова
 const CHECKS = [
-  {at: 36.42, text: 'Халат'},
-  {at: 36.74, text: 'Полотенце'},
-  {at: 37.44, text: 'Тапочки'},
-  {at: 38.3, text: 'Парковка'},
+  {at: 36.42, text: 'халат'},
+  {at: 36.74, text: 'полотенце'},
+  {at: 37.44, text: 'тапочки'},
+  {at: 38.3, text: 'парковка'},
 ];
 const CHECK = {from: 36.4, note: 39.48, until: 41.0};
 
 const CAPTION_OFF: [number, number][] = [
   [0, HOOK.out],
+  ...REASONS.map((r): [number, number] => [r.at, r.until]),
   ...TITLES.map((t): [number, number] => [t.at, t.until]),
   [CHECK.from, CHECK.until],
 ];
 
-// Появление текста: строка поднимается из-под линии с лёгким размытием (без «пружинки» и увеличения)
-const useRise = (at: number, until = Infinity) => {
+// «Проявление» (как в примере заказчика): строка сразу появляется бледной,
+// затем буквы слева направо проявляются до чисто белого. Без скачков и увеличения.
+const Reveal: React.FC<{at: number; until?: number; text: string; style: React.CSSProperties; dur?: number}> = ({
+  at,
+  until = Infinity,
+  text,
+  style,
+  dur = 0.35,
+}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   const a = at * fps;
-  const p = interpolate(frame, [a, a + 9], [0, 1], {...clamp, easing: EASE.out});
-  const o = Number.isFinite(until) ? interpolate(frame, [until * fps - 6, until * fps], [1, 0], clamp) : 1;
-  return {p, o, visible: frame >= a && frame < until * fps};
-};
-
-const Rise: React.FC<{at: number; until?: number; style: React.CSSProperties; children: React.ReactNode}> = ({
-  at,
-  until,
-  style,
-  children,
-}) => {
-  const {p, o, visible} = useRise(at, until);
-  if (!visible) {
+  if (frame < a || frame >= until * fps) {
     return null;
   }
+  const out = Number.isFinite(until) ? interpolate(frame, [until * fps - 5, until * fps], [1, 0], clamp) : 1;
+  const chars = [...text];
+  const span = dur * fps;
   return (
-    <div style={{overflow: 'hidden', paddingBottom: '0.08em'}}>
-      <div
-        style={{
-          ...style,
-          translate: `0px ${(1 - p) * 100}%`,
-          opacity: o * interpolate(p, [0, 0.4], [0, 1], clamp),
-          filter: `${SOFT} blur(${(1 - p) * 6}px)`,
-        }}
-      >
-        {children}
-      </div>
+    <div style={{...style, color: WHITE, filter: SOFT, opacity: out, whiteSpace: 'pre'}}>
+      {chars.map((ch, i) => {
+        const s = a + (i / Math.max(1, chars.length)) * span;
+        const base = interpolate(frame, [a, a + 2], [0, 0.3], clamp);
+        const o = Math.max(base, interpolate(frame, [s, s + 5], [0.3, 1], {...clamp, easing: EASE.out}));
+        return (
+          <span key={i} style={{opacity: o}}>
+            {ch}
+          </span>
+        );
+      })}
     </div>
   );
 };
@@ -162,7 +166,7 @@ const Footage: React.FC = () => {
   );
 };
 
-// Мягкая белая вспышка (переход из хука, как в примере заказчика)
+// Мягкая белая вспышка (переход из хука)
 const Flash: React.FC<{at: number; power: number}> = ({at, power}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -175,10 +179,10 @@ const Flash: React.FC<{at: number; power: number}> = ({at, power}) => {
 };
 
 // Снежинка (рисунок, не символ шрифта)
-const Flake: React.FC<{size: number; spin: number; stroke?: number}> = ({size, spin, stroke = 1.4}) => (
+const Flake: React.FC<{size: number; spin: number}> = ({size, spin}) => (
   <svg width={size} height={size} viewBox="-12 -12 24 24" style={{rotate: `${spin}deg`, display: 'block'}}>
     {[0, 60, 120].map((a) => (
-      <g key={a} transform={`rotate(${a})`} stroke={WHITE} strokeWidth={stroke} strokeLinecap="round">
+      <g key={a} transform={`rotate(${a})`} stroke={WHITE} strokeWidth={1.4} strokeLinecap="round">
         <line x1={0} y1={-10} x2={0} y2={10} />
         <line x1={0} y1={-6} x2={-3} y2={-9} />
         <line x1={0} y1={-6} x2={3} y2={-9} />
@@ -191,7 +195,12 @@ const Flake: React.FC<{size: number; spin: number; stroke?: number}> = ({size, s
   </svg>
 );
 
-// Хук: крупная полупрозрачная «3» + «ПРИЧИНЫ», под ней строки; снежинки — только вокруг заголовка
+const titleBig: React.CSSProperties = {fontFamily: HEAD, fontWeight: 900, lineHeight: 0.82, letterSpacing: '-0.04em'};
+const titleMain: React.CSSProperties = {fontFamily: HEAD, fontWeight: 900, fontSize: 76, lineHeight: 0.92, letterSpacing: '-0.035em'};
+const titleSmall: React.CSSProperties = {fontFamily: HEAD, fontWeight: 800, fontSize: 36, lineHeight: 1.05, letterSpacing: '-0.02em'};
+
+// Хук посередине груди: «3 причины», рядом мелкая строка, под ними «лучший подарок на Новый год»;
+// снежинки — только вокруг этого заголовка
 const HookTitle: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -200,13 +209,14 @@ const HookTitle: React.FC = () => {
     return null;
   }
   const out = interpolate(t, [HOOK.out - 0.2, HOOK.out], [1, 0], clamp);
+  const top = CHEST_TOP_HOOK;
   const flakes = [
-    {x: 120, y: 330, s: 54, d: 0},
-    {x: 860, y: 300, s: 70, d: 0.1},
-    {x: 930, y: 520, s: 36, d: 0.2},
-    {x: 80, y: 600, s: 40, d: 0.15},
-    {x: 720, y: 250, s: 28, d: 0.25},
-    {x: 300, y: 270, s: 24, d: 0.3},
+    {x: 120, y: top - 40, s: 48, d: 0},
+    {x: 880, y: top - 60, s: 62, d: 0.1},
+    {x: 900, y: top + 190, s: 32, d: 0.2},
+    {x: 95, y: top + 240, s: 36, d: 0.15},
+    {x: 690, y: top - 90, s: 26, d: 0.25},
+    {x: 330, y: top - 80, s: 22, d: 0.3},
   ];
   return (
     <AbsoluteFill style={{opacity: out}}>
@@ -220,105 +230,60 @@ const HookTitle: React.FC = () => {
               position: 'absolute',
               left: f.x - f.s / 2,
               top: f.y - f.s / 2 + Math.sin(t * 1.4 + k) * 6,
-              opacity: p * 0.9,
-              scale: String(interpolate(p, [0, 1], [0.4, 1])),
-              filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 2px 6px rgba(0,0,0,0.3))',
+              opacity: p,
+              filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.35))',
             }}
           >
             <Flake size={f.s} spin={t * 14 * (k % 2 ? -1 : 1) + k * 20} />
           </div>
         );
       })}
-      <div style={{position: 'absolute', top: 330, left: SAFE.left, right: 1080 - SAFE.right, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+      <div style={{position: 'absolute', top, left: COL.left, right: COL.right, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
         <div style={{display: 'flex', alignItems: 'flex-end', gap: 14}}>
-          <Rise at={HOOK.num} style={{fontFamily: HEAD, fontWeight: 900, fontSize: 200, lineHeight: 0.8, color: 'rgba(255,255,255,0.72)'}}>
-            3
-          </Rise>
-          <div>
-            <Rise at={HOOK.sub} style={{fontFamily: HEAD, fontWeight: 800, fontSize: 34, lineHeight: 1.05, color: 'rgba(255,255,255,0.8)'}}>
-              почему пригласительный
-            </Rise>
-            <Rise at={HOOK.sub + 0.25} style={{fontFamily: HEAD, fontWeight: 800, fontSize: 34, lineHeight: 1.05, color: 'rgba(255,255,255,0.8)'}}>
-              в SKY
-            </Rise>
-            <Rise at={HOOK.num + 0.5} style={{fontFamily: HEAD, fontWeight: 900, fontSize: 80, lineHeight: 0.95, textTransform: 'uppercase', color: WHITE}}>
-              причины
-            </Rise>
+          <Reveal at={HOOK.num} text="3" style={{...titleBig, fontSize: 190}} />
+          <div style={{paddingBottom: 4}}>
+            <Reveal at={HOOK.sub} text="почему пригласительный" style={titleSmall} />
+            <Reveal at={HOOK.sub + 0.25} text="в SKY" style={titleSmall} />
+            <Reveal at={HOOK.num + 0.4} text="причины" style={{...titleMain, fontSize: 84}} />
           </div>
         </div>
-        <div style={{marginTop: 18, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-          <Rise at={HOOK.gift} style={{fontFamily: HEAD, fontWeight: 900, fontSize: 52, lineHeight: 1, textTransform: 'uppercase', color: WHITE}}>
-            лучший подарок
-          </Rise>
-          <Rise at={HOOK.ny} style={{fontFamily: HEAD, fontWeight: 800, fontSize: 40, lineHeight: 1.1, color: 'rgba(255,255,255,0.85)'}}>
-            на Новый год
-          </Rise>
+        <div style={{marginTop: 16, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+          <Reveal at={HOOK.gift} text="лучший подарок" style={{...titleMain, fontSize: 58}} />
+          <Reveal at={HOOK.ny} text="на Новый год" style={{...titleSmall, fontSize: 42}} />
         </div>
       </div>
     </AbsoluteFill>
   );
 };
 
-// Метка причины «ПРИЧИНА 1 / 3» над головой — только текст, без рамок и плашек
-const ReasonTag: React.FC<{at: number; n: number}> = ({at, n}) => (
-  <div style={{position: 'absolute', top: SAFE.top + 40, left: 0, right: 0, display: 'flex', justifyContent: 'center'}}>
-    <Rise at={at} until={at + 2.4} style={{fontFamily: HEAD, fontWeight: 800, fontSize: 32, letterSpacing: '0.14em', color: WHITE}}>
-      ПРИЧИНА {n} / 3
-    </Rise>
+// Номер причины на груди: «1/»
+const ReasonNum: React.FC<{at: number; until: number; n: number}> = ({at, until, n}) => (
+  <div style={{position: 'absolute', top: CHEST_TOP, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
+    <Reveal at={at} until={until} text={`${n}/`} style={{...titleBig, fontSize: 150}} dur={0.2} />
   </div>
 );
 
-// Заголовок на груди: крупная полупрозрачная цифра + слово, под ним мелкая строка
-const ChestTitle: React.FC<Title> = ({at, until, big, main, small, smallAt}) => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  if (frame < at * fps || frame >= until * fps) {
-    return null;
-  }
-  return (
-    <div style={{position: 'absolute', top: 1080, left: COL.left, right: COL.right, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-      <div style={{display: 'flex', alignItems: 'flex-end', gap: 12}}>
-        {big ? (
-          <Rise at={at} until={until} style={{fontFamily: HEAD, fontWeight: 900, fontSize: 150, lineHeight: 0.8, color: 'rgba(255,255,255,0.72)'}}>
-            {big}
-          </Rise>
-        ) : null}
-        <Rise at={at + (big ? 0.12 : 0)} until={until} style={{fontFamily: HEAD, fontWeight: 900, fontSize: 76, lineHeight: 0.9, textTransform: 'uppercase', color: WHITE}}>
-          {main}
-        </Rise>
-      </div>
-      {small ? (
-        <Rise at={smallAt ?? at + 0.3} until={until} style={{marginTop: 10, fontFamily: HEAD, fontWeight: 800, fontSize: 34, color: 'rgba(255,255,255,0.85)'}}>
-          {small}
-        </Rise>
-      ) : null}
+const ChestTitle: React.FC<Title> = ({at, until, big, main, small, smallAt}) => (
+  <div style={{position: 'absolute', top: CHEST_TOP, left: COL.left, right: COL.right, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
+    <div style={{display: 'flex', alignItems: 'flex-end', gap: 12}}>
+      {big ? <Reveal at={at} until={until} text={big} style={{...titleBig, fontSize: 150}} dur={0.2} /> : null}
+      <Reveal at={at + (big ? 0.12 : 0)} until={until} text={main} style={titleMain} />
     </div>
-  );
-};
+    {small ? <Reveal at={smallAt ?? at + 0.3} until={until} text={small} style={{...titleSmall, marginTop: 10}} /> : null}
+  </div>
+);
 
-// Список «всё включено» — только текст: каждый пункт появляется в момент слова
-const Checklist: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  if (frame < CHECK.from * fps || frame >= CHECK.until * fps) {
-    return null;
-  }
-  const item: React.CSSProperties = {fontFamily: HEAD, fontWeight: 900, fontSize: 56, lineHeight: 1.05, textTransform: 'uppercase', color: WHITE};
-  return (
-    <div style={{position: 'absolute', top: 990, left: COL.left + 20, display: 'flex', flexDirection: 'column'}}>
-      {CHECKS.map((c) => (
-        <Rise key={c.text} at={c.at} until={CHECK.until} style={item}>
-          {c.text}
-        </Rise>
-      ))}
-      <Rise at={CHECK.note} until={CHECK.until} style={{marginTop: 8, fontFamily: HEAD, fontWeight: 800, fontSize: 34, color: 'rgba(255,255,255,0.85)'}}>
-        уже в стоимости
-      </Rise>
-    </div>
-  );
-};
+// Список «всё включено» — только текст, слева на груди
+const Checklist: React.FC = () => (
+  <div style={{position: 'absolute', top: 990, left: COL.left + 20, display: 'flex', flexDirection: 'column'}}>
+    {CHECKS.map((c) => (
+      <Reveal key={c.text} at={c.at} until={CHECK.until} text={c.text} style={{...titleMain, fontSize: 60, lineHeight: 1}} />
+    ))}
+    <Reveal at={CHECK.note} until={CHECK.until} text="уже в стоимости" style={{...titleSmall, marginTop: 10}} />
+  </div>
+);
 
-// Субтитры: Platform, по 1–2 слова, белые, слово просто проявляется в момент, когда его говорят
+// Субтитры: Platform, мелкие, строчные, по 1–2 слова, с проявлением
 const Captions: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -330,44 +295,24 @@ const Captions: React.FC = () => {
   if (!page) {
     return null;
   }
+  const text = page.words.map((w) => w.t).join(' ');
+  const lower = text === 'SKY' ? text : text.replace(/^[А-ЯЁ](?=[а-яё])/, (c) => c.toLowerCase());
   return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 1330,
-        left: COL.left,
-        right: COL.right,
-        display: 'flex',
-        justifyContent: 'center',
-        flexWrap: 'wrap',
-        gap: '0 14px',
-      }}
-    >
-      {page.words.map((w) => {
-        const f = frame - Math.round(w.s * fps);
-        return (
-          <span
-            key={`${w.t}${w.s}`}
-            style={{
-              fontFamily: BODY,
-              fontWeight: 500,
-              fontSize: 48,
-              color: WHITE,
-              opacity: interpolate(f, [0, 3], [0, 1], clamp),
-              filter: SOFT,
-            }}
-          >
-            {w.t}
-          </span>
-        );
-      })}
+    <div style={{position: 'absolute', top: 1360, left: COL.left, right: COL.right, display: 'flex', justifyContent: 'center'}}>
+      <Reveal
+        key={page.s}
+        at={page.s}
+        text={lower}
+        dur={Math.min(0.45, Math.max(0.2, page.e - page.s - 0.1))}
+        style={{fontFamily: BODY, fontWeight: 500, fontSize: 42, letterSpacing: '-0.03em'}}
+      />
     </div>
   );
 };
 
-// Звуки — строго по списку заказчика, тихо:
-// приближение/отдаление — ветер; выбор варианта — щелчок кнопки;
-// появление анимации — волшебный блеск; появление текста — щелчок мышки.
+// Звуки — по списку заказчика, чистые (без звона) и тихие:
+// приближение/отдаление — воздух; выбор варианта — кнопка; появление анимации — мягкий подъём;
+// появление текста — щелчок мышки.
 const SoundEffects: React.FC = () => {
   const {fps} = useVideoConfig();
   const sfx = (name: string, at: number, volume: number, dur = 1) => (
@@ -375,26 +320,22 @@ const SoundEffects: React.FC = () => {
       <Audio src={staticFile(`sfx/${name}.wav`)} volume={volume} />
     </Sequence>
   );
-  const WIND = 0.07;
-  const MOUSE = 0.12;
+  const WIND = 0.08;
+  const MOUSE = 0.14;
   const CLICK = 0.14;
-  const REVEAL = 0.09; // появление анимации (снежинки в хуке)
+  const REVEAL = 0.08;
   return (
     <>
-      {/* хук */}
-      {sfx('wind', 0, WIND, 0.6)}
-      {sfx('reveal', HOOK.flakes, REVEAL, 1.6)}
-      {[HOOK.num, HOOK.sub, HOOK.gift, HOOK.ny].map((t) => sfx('mouse', t, MOUSE, 0.3))}
-      {sfx('wind', HOOK.out - 0.25, WIND, 0.6)}
-      {/* приближения */}
-      {ZOOM_SOUNDS.map((t) => sfx('wind', t - 0.2, WIND, 0.6))}
-      {/* текст: метки причин и заголовки */}
-      {REASONS.map((r) => sfx('mouse', r.at, MOUSE, 0.3))}
-      {TITLES.map((tt) => sfx('mouse', tt.at, MOUSE, 0.3))}
-      {TITLES.filter((tt) => tt.small).map((tt) => sfx('mouse', tt.smallAt ?? tt.at + 0.3, MOUSE * 0.7, 0.3))}
-      {/* список: каждый пункт — как выбор варианта, щелчок кнопки */}
-      {CHECKS.map((c) => sfx('click', c.at, CLICK, 0.3))}
-      {sfx('mouse', CHECK.note, MOUSE * 0.7, 0.3)}
+      {sfx('wind2', 0, WIND, 0.6)}
+      {sfx('reveal2', HOOK.flakes - 0.3, REVEAL, 1)}
+      {[HOOK.num, HOOK.sub, HOOK.gift, HOOK.ny].map((t) => sfx('mouse2', t, MOUSE, 0.3))}
+      {sfx('wind2', HOOK.out - 0.25, WIND, 0.6)}
+      {ZOOM_SOUNDS.map((t) => sfx('wind2', t - 0.2, WIND, 0.6))}
+      {REASONS.map((r) => sfx('mouse2', r.at, MOUSE, 0.3))}
+      {TITLES.map((tt) => sfx('mouse2', tt.at, MOUSE, 0.3))}
+      {TITLES.filter((tt) => tt.small).map((tt) => sfx('mouse2', tt.smallAt ?? tt.at + 0.3, MOUSE * 0.7, 0.3))}
+      {CHECKS.map((c) => sfx('click2', c.at, CLICK, 0.3))}
+      {sfx('mouse2', CHECK.note, MOUSE * 0.7, 0.3)}
     </>
   );
 };
@@ -411,7 +352,7 @@ export const Sky: React.FC = () => {
       <Flash at={HOOK.out} power={0.55} />
       <HookTitle />
       {REASONS.map((r) => (
-        <ReasonTag key={r.n} {...r} />
+        <ReasonNum key={r.n} {...r} />
       ))}
       {TITLES.map((tt) => (
         <ChestTitle key={tt.main} {...tt} />
