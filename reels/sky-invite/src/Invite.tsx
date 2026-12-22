@@ -13,19 +13,9 @@ import {
   useVideoConfig,
 } from "remotion";
 import { loadFont } from "@remotion/fonts";
-import { CARD_EDGE } from "./card-edge";
-import {
-  CARD_FROM,
-  END,
-  HOOK,
-  ITEMS,
-  Item,
-  SCENES,
-  SOFT_CUTS,
-  Scene,
-} from "./data";
+import { END, ITEMS, Item, SCENES, SOFT_CUTS, Scene } from "./data";
 
-// Стиль «Слово за головой» (.claude/skills/depth-title-montage). Хук — слово вытягивается из-за пригласительного.
+// Стиль «Слово за головой» (.claude/skills/depth-title-montage).
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const OUT = Easing.bezier(0.16, 1, 0.3, 1);
@@ -222,84 +212,6 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
   );
 };
 
-// ─── Хук: слово вытягивается вверх из-за пригласительного, камера ныряет в карточку ───
-const ORIGIN = 1050; // точка наезда по высоте — середина карточки
-const Hook: React.FC = () => {
-  const frame = useCurrentFrame();
-  const t = frame / 30;
-  const dive = interpolate(t, [1.6, HOOK / 30], [0, 1], {
-    ...clamp,
-    easing: Easing.in(Easing.cubic),
-  });
-  const scale = interpolate(t, [0, 1.7], [1.1, 1.14], clamp) + dive * 3.2;
-  const ox = interpolate(dive, [0, 1], [0, 430]);
-  const [k, b] = CARD_EDGE[Math.min(frame, CARD_EDGE.length - 1)];
-  const edge = (x: number) =>
-    ORIGIN + (k * (ox + (x - ox) / scale) + b - ORIGIN) * scale;
-  const tilt = (Math.atan(k) * 180) / Math.PI;
-  const rise = (from: number) =>
-    interpolate(t, [from, from + 0.5], [0, 1], { ...clamp, easing: OUT });
-  const a = rise(-0.06);
-  const c = rise(0.42);
-  const gone = interpolate(t, [1.58, 1.72], [0, 1], clamp);
-  const word: React.CSSProperties = {
-    position: "absolute",
-    left: 130,
-    fontFamily: FONT,
-    fontWeight: 700,
-    fontSize: 205,
-    lineHeight: 1,
-    letterSpacing: "0.01em",
-    color: WHITE,
-    whiteSpace: "pre",
-    transformOrigin: "0 50%",
-  };
-  return (
-    <AbsoluteFill
-      style={{ filter: dive > 0.05 ? `blur(${dive * 16}px)` : undefined }}
-    >
-      <Video
-        src={staticFile("source.mp4")}
-        trimBefore={CARD_FROM}
-        muted
-        style={{
-          width: 1080,
-          height: 1920,
-          position: "absolute",
-          transformOrigin: `${ox}px ${ORIGIN}px`,
-          scale: String(scale),
-        }}
-      />
-      <AbsoluteFill
-        style={{
-          clipPath: `polygon(0px 0px, 1080px 0px, 1080px ${edge(1080)}px, 0px ${edge(0)}px)`,
-          opacity: 1 - gone,
-          filter: gone > 0 ? `blur(${gone * 14}px)` : undefined,
-        }}
-      >
-        <div
-          style={{
-            ...word,
-            top: 505 + (1 - a) * 330 - c * 165,
-            rotate: `${(1 - a) * tilt}deg`,
-          }}
-        >
-          ЧТО
-        </div>
-        <div
-          style={{
-            ...word,
-            top: 505 + (1 - c) * 400,
-            rotate: `${(1 - c) * tilt}deg`,
-          }}
-        >
-          ПОДАРИТЬ?
-        </div>
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
-};
-
 const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const local = useCurrentFrame();
   const len = s.to - s.f;
@@ -322,7 +234,7 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
     scale: String(scale),
   };
   const here = ITEMS.filter(
-    (i) => i.behind && i.at * 30 < s.to + HOOK && i.to * 30 > s.f + HOOK,
+    (i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f,
   );
   return (
     <AbsoluteFill
@@ -332,12 +244,33 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
       }}
     >
       <Video
-        src={staticFile("source.mp4")}
-        trimBefore={s.f}
+        src={staticFile(s.src ?? "source.mp4")}
+        trimBefore={s.src ? 0 : s.f}
         muted
         style={move}
       />
-      <Sequence from={-s.f - HOOK} layout="none">
+      {s.blurWall ? (
+        <AbsoluteFill
+          style={{
+            overflow: "hidden",
+            maskImage: `linear-gradient(180deg, #000 ${s.blurWall}px, transparent ${s.blurWall + 45}px), radial-gradient(ellipse 150px 125px at 525px ${s.blurWall + 110}px, transparent 80%, #000 100%)`,
+            maskComposite: "intersect",
+          }}
+        >
+          <Video
+            src={staticFile("source.mp4")}
+            trimBefore={s.f}
+            muted
+            style={{
+              ...move,
+              transformOrigin: "540px 260px",
+              scale: `${scale} ${scale * 4.4}`,
+              filter: "blur(10px)",
+            }}
+          />
+        </AbsoluteFill>
+      ) : null}
+      <Sequence from={-s.f} layout="none">
         {here.map((it) => (
           <Text key={it.text + it.at} it={it} />
         ))}
@@ -385,22 +318,19 @@ const MUSIC = 0.14;
 const MUSIC_FROM = 16; // кадры: пауза в начале трека
 const Sound: React.FC = () => {
   const cut = (at: number) =>
-    SOFT_CUTS.some((f) => Math.abs((f + HOOK) / 30 - at) < 0.5);
+    SOFT_CUTS.some((f) => Math.abs(f / 30 - at) < 0.5);
   const list: [keyof typeof SFX, number][] = [
-    // Хук: слово выходит из карточки дважды, потом камера ныряет в карточку
     ["air", 0],
-    ["click", 0.14],
-    ["air", 0.4],
-    ["click", 0.6],
-    ["air", 1.58],
-    ["hit", HOOK / 30],
-    ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => [
-      "air",
-      (f + HOOK) / 30 - 0.2,
-    ]),
-    ...ITEMS.filter((i) => i.kind === "big" && !cut(i.at)).map(
-      (i): [keyof typeof SFX, number] => ["air", i.at - 0.08],
+    ["hit", 0.3],
+    ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ["air", f / 30 - 0.2]),
+    ...ITEMS.filter(
+      (i) =>
+        i.kind === "big" && !cut(i.at) && !/^(ХАЛАТ|ПОЛОТ|ТАПОЧ)/.test(i.text),
+    ).map((i): [keyof typeof SFX, number] => ["air", i.at - 0.08]),
+    ...ITEMS.filter((i) => /^(ХАЛАТ|ПОЛОТ|ТАПОЧ)/.test(i.text)).map(
+      (i): [keyof typeof SFX, number] => ["key", i.at],
     ),
+    ...[28.8, 33.78].map((t): [keyof typeof SFX, number] => ["hit", t]),
     ...ITEMS.filter((i) => i.kind === "beam").map(
       (i): [keyof typeof SFX, number] => ["click", i.at + 0.05],
     ),
@@ -437,13 +367,10 @@ export const Invite: React.FC = () => {
   if (!ready) return null;
   return (
     <AbsoluteFill lang="ru" style={{ backgroundColor: "#000" }}>
-      <Sequence durationInFrames={HOOK} layout="none">
-        <Hook />
-      </Sequence>
       {SCENES.map((s) => (
         <Sequence
           key={s.f}
-          from={s.f + HOOK}
+          from={s.f}
           durationInFrames={s.to - s.f}
           layout="none"
         >
@@ -451,7 +378,7 @@ export const Invite: React.FC = () => {
         </Sequence>
       ))}
       {SOFT_CUTS.map((f) => (
-        <Light key={f} f={f + HOOK} power={0.5} />
+        <Light key={f} f={f} power={0.5} />
       ))}
       {ITEMS.filter((i) => !i.behind).map((it) => (
         <Text key={it.text + it.at} it={it} />
@@ -475,18 +402,13 @@ export const Invite: React.FC = () => {
         <span>ЕКАТЕРИНБУРГ</span>
         <span>SKY INFINITY POOL</span>
       </div>
-      <Sequence from={HOOK} layout="none">
-        <Audio src={staticFile("voice.m4a")} />
-      </Sequence>
+      <Audio src={staticFile("voice.m4a")} />
       <Sound />
-      {/* Музыка: в хуке без голоса чуть громче, под речью тише */}
       <Audio
         src={staticFile("bg.m4a")}
         trimBefore={MUSIC_FROM}
         volume={(f) =>
-          MUSIC *
-          interpolate(f, [0, 8, END - 30, END - 1], [0, 1, 1, 0], clamp) *
-          interpolate(f, [HOOK - 8, HOOK + 4], [2, 1], clamp)
+          MUSIC * interpolate(f, [0, 8, END - 30, END - 1], [0, 1, 1, 0], clamp)
         }
       />
     </AbsoluteFill>
