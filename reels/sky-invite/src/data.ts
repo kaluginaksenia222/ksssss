@@ -42,7 +42,17 @@ export type Scene = {
   blurWall?: number; // закрыть надпись на стене чистой стеной до этой высоты
 };
 export const SCENES: Scene[] = [
-  { f: 0, to: 79, push: [1, 1], ox: 555, oy: 850, zoom: true },
+  {
+    f: 0,
+    to: 79,
+    push: [1, 1],
+    ox: 555,
+    oy: 850,
+    fg: "A",
+    fgFrom: 0,
+    fgTo: 79,
+    zoom: true,
+  },
   {
     f: 79,
     to: 158,
