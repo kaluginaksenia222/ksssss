@@ -21,12 +21,7 @@ import { END, ITEMS, Item, PAUSE, SCENES, SOFT_CUTS, Scene } from "./data";
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const OUT = Easing.bezier(0.16, 1, 0.3, 1);
 const WHITE = "#FFFFFF";
-// Мелким строкам нужна плотнее: снег и небо светлые
-const SHADOW_SMALL =
-  "drop-shadow(0 0 1.5px rgba(0,0,0,0.75)) drop-shadow(0 1px 4px rgba(0,0,0,0.6)) drop-shadow(0 0 14px rgba(0,0,0,0.5))";
-// Видео не затемняем — читаемость держит только тень самих букв
-const SHADOW =
-  "drop-shadow(0 1px 2px rgba(0,0,0,0.55)) drop-shadow(0 0 10px rgba(0,0,0,0.45))";
+// Ни затемнения видео, ни тени у букв: читаемость — за счёт места в кадре
 
 // Заголовки — узкий Sofia Sans, мелкий текст и подписи — Montserrat
 const face = (family: string, file: string, weight: string) =>
@@ -110,7 +105,6 @@ const Oval: React.FC<{ it: Item; t: number }> = ({ it, t }) => {
         height: h,
         top: it.y - h / 2,
         overflow: "visible",
-        filter: SHADOW,
       }}
     >
       <path
@@ -145,7 +139,7 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
     const p = interpolate(t, [0, 0.55], [0.35, 1], { ...clamp, easing: OUT });
     return (
       <div style={wrap}>
-        <div style={{ ...place(it), filter: SHADOW }}>
+        <div style={{ ...place(it) }}>
           {chars.map((ch, i) => (
             <span
               key={i}
@@ -172,7 +166,7 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
     const drift = interpolate(t, [0.3, life], [0, 1], clamp);
     return (
       <div style={wrap}>
-        <div style={{ ...place(it), filter: SHADOW }}>
+        <div style={{ ...place(it) }}>
           <div
             style={{
               display: "flex",
@@ -205,7 +199,7 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
     const glow = interpolate(t, [0, 0.06, 0.3, 0.46], [0, 1, 1, 0], clamp);
     return (
       <div style={wrap}>
-        <div style={{ ...place(it), filter: SHADOW }}>
+        <div style={{ ...place(it) }}>
           <span
             style={{
               clipPath: `inset(-20% ${(1 - p) * 100}% -20% -5%)`,
@@ -236,9 +230,7 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
   const dur = it.kind === "big" ? 0.3 : 0.24;
   return (
     <div style={wrap}>
-      <div
-        style={{ ...place(it), filter: isSmall(it) ? SHADOW_SMALL : SHADOW }}
-      >
+      <div style={{ ...place(it) }}>
         {chars.map((ch, i) => {
           const p = interpolate(t - i * step, [0, dur], [0, 1], {
             ...clamp,
@@ -342,7 +334,12 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
             src={staticFile("source.mp4")}
             trimBefore={s.f}
             muted
-            style={{ ...move, filter: "blur(75px)" }}
+            style={{
+              ...move,
+              transformOrigin: "540px 260px",
+              scale: `${scale} ${scale * 4.4}`,
+              filter: "blur(10px)",
+            }}
           />
         </AbsoluteFill>
       ) : null}
@@ -475,7 +472,6 @@ export const Gift: React.FC = () => {
           fontSize: 24,
           letterSpacing: "0.04em",
           color: WHITE,
-          filter: SHADOW_SMALL,
           opacity: interpolate(frame, [10, 22], [0, 1], clamp),
         }}
       >
