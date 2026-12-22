@@ -383,8 +383,8 @@ const introZoom = (t: number) => {
 // Пригласительные веером за головой: раскрываются из-за спины, на «ПОДАРКИ»
 // распахиваются чуть шире и прячутся обратно. Рисуются под маской героини.
 const FAN = [
-  { src: "card-front.png", at: 0.3, x: 298, r: -12 },
-  { src: "card-back.png", at: 0.42, x: 806, r: 12 },
+  { src: "card-front.png", at: 0.3, x: 318, r: -12 },
+  { src: "card-back.png", at: 0.42, x: 774, r: 12 },
 ];
 const FAN_W = 440;
 const Fan: React.FC = () => {
@@ -406,7 +406,7 @@ const Fan: React.FC = () => {
         const p = open * close;
         const j = t - 1.78 - i * 0.05;
         const jump = j > 0 ? Math.sin(j * 13) * Math.exp(-j * 5) : 0;
-        const x = 552 + (s.x - 552) * p + side * jump * 14;
+        const x = 552 + (s.x - 552) * p + side * jump * 6;
         const y = 930 - 78 * p - jump * 8;
         const rot = (s.r + side * jump * 5 + Math.sin(t * 2.4 + i * 2)) * p;
         return (
