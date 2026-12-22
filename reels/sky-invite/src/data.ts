@@ -25,7 +25,16 @@ export type Item = {
   behind?: boolean; // слой за героиней, нужна маска
   oval?: boolean;
 };
-export const END = 1214;
+export const END = 1360; // речь кончается на 1214, дальше печатается сообщение
+
+// Сообщение, которое «печатают» в конце
+export const MESSAGE = {
+  at: 41.2,
+  lines: ["Здравствуйте!", "Хочу купить пригласительный", "в SKY на двоих!"],
+  x: 80,
+  y: 338,
+  size: 92,
+};
 
 export type Scene = {
   f: number; // кадры исходника
@@ -38,6 +47,8 @@ export type Scene = {
   oy?: number;
   zoom?: boolean; // наезд на героиню и отъезд в конце заголовка
   lift?: boolean; // кадр приезжает снизу, как этаж в лифте
+  oyTo?: number; // куда за это время переезжает oy
+  pushLen?: number; // за сколько кадров проходит push (по умолчанию весь план)
   src?: string; // другой файл вместо source.mp4
   blurWall?: number; // закрыть надпись на стене чистой стеной до этой высоты
 };
@@ -91,6 +102,15 @@ export const SCENES: Scene[] = [
   { f: 1055, to: 1091, push: [1, 1.02] },
   { f: 1091, to: 1128, push: [1.03, 1] },
   { f: 1128, to: 1214, src: "end.mp4", push: [1.2, 1.22], oy: 1920 },
+  {
+    f: 1214,
+    to: 1360,
+    src: "end2.mp4",
+    pushLen: 46,
+    push: [1.22, 1.16],
+    oy: 1920,
+    oyTo: 0,
+  },
 ];
 export const SOFT_CUTS = [158, 472, 710, 822, 973];
 

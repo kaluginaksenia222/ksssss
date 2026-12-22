@@ -14,7 +14,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { loadFont } from "@remotion/fonts";
-import { END, ITEMS, Item, SCENES, SOFT_CUTS, Scene } from "./data";
+import { END, ITEMS, Item, MESSAGE, SCENES, SOFT_CUTS, Scene } from "./data";
 
 // Стиль «Слово за головой» (.claude/skills/depth-title-montage).
 
@@ -508,10 +508,22 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const len = s.to - s.f;
   const scale = s.zoom
     ? introZoom((s.f + local) / 30)
-    : interpolate(local, [0, len], s.push, {
+    : interpolate(local, [0, s.pushLen ?? len], s.push, {
         ...clamp,
         easing: Easing.inOut(Easing.sin),
       });
+  // После короткого push камера ещё чуть-чуть плывёт, чтобы кадр не замирал
+  const drift = s.pushLen
+    ? interpolate(local, [s.pushLen, len], [0, 0.03], {
+        ...clamp,
+        easing: Easing.in(Easing.sin),
+      })
+    : 0;
+  const oy0 = s.oy ?? 900;
+  const oy = interpolate(local, [0, s.pushLen ?? len], [oy0, s.oyTo ?? oy0], {
+    ...clamp,
+    easing: Easing.inOut(Easing.sin),
+  });
   const inBlur = SOFT_CUTS.includes(s.f)
     ? interpolate(local, [0, 9], [26, 0], { ...clamp, easing: OUT })
     : 0;
@@ -523,8 +535,8 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
     width: 1080,
     height: 1920,
     position: "absolute",
-    transformOrigin: `${s.ox ?? 540}px ${s.oy ?? 900}px`,
-    scale: String(scale),
+    transformOrigin: `${s.ox ?? 540}px ${oy}px`,
+    scale: String(scale + drift),
   };
   const here = ITEMS.filter(
     (i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f,
@@ -630,11 +642,72 @@ const Light: React.FC<{ f: number; power: number }> = ({ f, power }) => {
 };
 
 // ─── Звук ───
+// Время каждой буквы: чуть неровно, как печатает человек, с паузой после строки
+const TYPED = (() => {
+  let t = MESSAGE.at;
+  return MESSAGE.lines.map((line, n) => {
+    if (n) t += n === 1 ? 0.28 : 0.08;
+    return [...line].map((ch, i) => {
+      t +=
+        0.036 + (((i * 7 + n * 3) % 5) / 5) * 0.022 + (ch === " " ? 0.02 : 0);
+      return { ch, at: t };
+    });
+  });
+})();
+const Message: React.FC = () => {
+  const t = useCurrentFrame() / 30;
+  if (t < MESSAGE.at - 0.25) return null;
+  const flat = TYPED.flat();
+  const end = flat[flat.length - 1].at;
+  // Строка, где стоит курсор: последняя начатая
+  const row = TYPED.reduce((r, l, i) => (t >= l[0].at ? i : r), 0);
+  const typing = t > MESSAGE.at && t < end;
+  const on = typing || Math.floor((t - end) / 0.4) % 2 === 0;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: MESSAGE.x,
+        top: MESSAGE.y - MESSAGE.size * 0.55,
+        fontFamily: FONT,
+        fontWeight: 700,
+        fontSize: MESSAGE.size,
+        lineHeight: 1.08,
+        color: WHITE,
+        whiteSpace: "pre",
+      }}
+    >
+      {TYPED.map((line, i) => (
+        <div key={i} style={{ height: MESSAGE.size * 1.08 }}>
+          {line
+            .filter((c) => t >= c.at)
+            .map((c) => c.ch)
+            .join("")}
+          {i === row ? (
+            <span
+              style={{
+                display: "inline-block",
+                width: 5,
+                height: MESSAGE.size * 0.82,
+                marginLeft: 8,
+                verticalAlign: "-0.1em",
+                backgroundColor: WHITE,
+                opacity: on ? 1 : 0,
+              }}
+            />
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const SFX = {
   air: { file: "whoosh-short", v: 0.1 },
   hit: { file: "impact-bass-1", v: 0.065 },
   click: { file: "click-soft", v: 0.13 },
   key: { file: "key-press", v: 0.16 },
+  tap: { file: "key-press", v: 0.11 }, // печать сообщения
 };
 const MUSIC = 0.14;
 const MUSIC_FROM = 16; // кадры: пауза в начале трека
@@ -664,6 +737,9 @@ const Sound: React.FC = () => {
       t,
     ]),
     ["click", 31.62],
+    ...TYPED.flat()
+      .filter((c, i) => i % 2 === 0 && c.ch !== " ")
+      .map((c): [keyof typeof SFX, number] => ["tap", c.at]),
     ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ["air", f / 30 - 0.2]),
     ...ITEMS.filter(
       (i) =>
@@ -725,6 +801,7 @@ export const Invite: React.FC = () => {
       {ITEMS.filter((i) => !i.behind).map((it) => (
         <Text key={it.text + it.at} it={it} />
       ))}
+      <Message />
       <div
         style={{
           position: "absolute",
