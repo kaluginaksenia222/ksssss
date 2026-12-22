@@ -287,7 +287,7 @@ const stopZoom = (t: number) => {
   return (
     1 +
     (inn * 0.36 + creep) * (1 - back) +
-    interpolate(t, [PAUSE.to + 1, 7.43], [0, 0.03], clamp)
+    interpolate(t, [PAUSE.to + 1, 7.13], [0, 0.03], clamp)
   );
 };
 const Shot: React.FC<{ s: Scene }> = ({ s }) => {
@@ -412,7 +412,7 @@ const Sound: React.FC = () => {
     ...ITEMS.filter((i) => i.kind === "beam").map(
       (i): [keyof typeof SFX, number] => ["click", i.at + 0.05],
     ),
-    ...[35.7, 41.35].map((t): [keyof typeof SFX, number] => ["hit", t]),
+    ...[35.4, 41.05].map((t): [keyof typeof SFX, number] => ["hit", t]),
   ];
   return (
     <>
