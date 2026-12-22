@@ -41,10 +41,10 @@ export const SCENES = [
 export const ITEMS: Item[] = [
   // Хук
   {kind: 'hook', text: '3 ПРИЧИНЫ', at: 0, to: 3.45, x: 540, y: 690, size: 146, behind: true},
-  {kind: 'thin', text: 'почему пригласительный', at: 1.38, to: 2.5, x: 1000, y: 405, size: 47, align: 'right'},
-  {kind: 'thin', text: 'в SKY — лучший', at: 2.56, to: 4.95, x: 1000, y: 405, size: 47, align: 'right'},
+  {kind: 'thin', text: 'почему пригласительный', at: 1.38, to: 2.5, x: 80, y: 574, size: 47, align: 'left'},
+  {kind: 'thin', text: 'в SKY — лучший', at: 2.56, to: 4.95, x: 80, y: 574, size: 47, align: 'left'},
   {kind: 'beam', text: 'ПОДАРОК', at: 3.55, to: 4.95, x: 540, y: 690, size: 165, behind: true},
-  {kind: 'bold', text: 'на Новый год', at: 4.14, to: 4.95, x: 1000, y: 472, size: 40, align: 'right'},
+  {kind: 'bold', text: 'на Новый год', at: 4.14, to: 4.95, x: 1000, y: 574, size: 40, align: 'right'},
   // 01
   {kind: 'big', text: '1', at: 5.06, to: 7.05, x: 250, y: 560, size: 296, behind: true},
   {kind: 'thin', text: 'это возможность устроить себе', at: 5.66, to: 7.05, x: 80, y: 340, size: 43, align: 'left'},
