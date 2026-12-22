@@ -42,6 +42,8 @@ const T = {
   final: [48.7, END], // «Скворешник» за головой до конца
 };
 
+const PHOTO = [8.95, 10.55]; // «это либо сеть от Тимати»
+
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const io = Easing.bezier(0.65, 0, 0.35, 1);
 const out = Easing.bezier(0.16, 1, 0.3, 1);
@@ -79,7 +81,6 @@ const layout = (t: number, frame: number): Layout => {
 const CAPTION_OFF: [number, number][] = [
   [30.3, 32.35], // «насыщенный, плотный» — словами на кадре
   [36.5, 38.9], // «120 сиропов» — цифрой
-  [44.4, 46.3], // «попкорн и ириску» — плашками
 ];
 const findPage = (t: number) =>
   PAGES.find((p, i) => t >= p.s - 0.05 && t < (PAGES[i + 1]?.s ?? p.e + 0.6) - 0.05 && t < p.e + 0.9);
@@ -174,7 +175,7 @@ const Check: React.FC<{k: number}> = ({k}) => (
   </div>
 );
 type PillT = {w: string; at: number; icon?: 'pin' | 'check' | 'dot'};
-const PillStack: React.FC<{t: number; a: number; b: number; items: PillT[]; left?: number; top?: number}> = ({t, a, b, items, left = 64, top = 1130}) => {
+export const PillStack: React.FC<{t: number; a: number; b: number; items: PillT[]; left?: number; top?: number}> = ({t, a, b, items, left = 64, top = 1130}) => {
   if (t < a || t > b) return null;
   const o = 1 - ramp(t, b - 0.3, b);
   return (
@@ -295,7 +296,6 @@ const FinalSub: React.FC<{t: number}> = ({t}) => {
   return (
     <div style={{position: 'absolute', left: 0, right: 0, textAlign: 'center', top: 500, opacity: p, transform: `translateY(${(1 - p) * 14}px)`}}>
       <div style={{fontFamily: F.script, fontSize: 52, color: C.white, lineHeight: 1, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>обязательно</div>
-      <div style={{fontFamily: F.body, fontSize: 34, letterSpacing: '-0.04em', color: C.white, marginTop: 4, textShadow: '0 2px 12px rgba(0,0,0,0.45)'}}>кафе Энтимати</div>
     </div>
   );
 };
@@ -316,15 +316,12 @@ const TopBar: React.FC<{t: number; dark: boolean}> = ({t, dark}) => {
 // ---------- звук ----------
 const SFX: [number, string, number][] = [
   [0.08, 'whoosh', 0.35], [0.4, 'impact', 0.28],
-  [8.12, 'mouse_click', 0.28], [9.88, 'mouse_click', 0.28],
+  [8.95, 'whoosh', 0.3], [10.45, 'whoosh', 0.24],
   [11.4, 'whoosh', 0.22], [13.5, 'whoosh', 0.3],
-  [19.12, 'mouse_click', 0.3],
   [20.0, 'mouse_click', 0.3], [20.74, 'whoosh', 0.2], [23.3, 'pop', 0.22], [25.6, 'whoosh', 0.26],
-  [28.9, 'mouse_click', 0.26],
   [30.38, 'keyboard_click', 0.3], [31.66, 'keyboard_click', 0.3],
   [35.45, 'shimmer', 0.22],
   [36.5, 'whoosh', 0.28], [37.15, 'impact', 0.22],
-  [43.3, 'mouse_click', 0.26], [44.54, 'mouse_click', 0.28], [45.38, 'mouse_click', 0.28],
   [48.75, 'whoosh', 0.3],
 ];
 
@@ -355,6 +352,13 @@ export const Reel: React.FC = () => {
         }}
       >
         <OffthreadVideo src={staticFile('source.mp4')} muted style={{width: W, height: H}} />
+        {/* «это либо сеть от Тимати» — фото заказчика из Stars Coffee на весь кадр */}
+        {inside(t, PHOTO) && (
+          <Img
+            src={staticFile('stars_coffee.jpg')}
+            style={{position: 'absolute', width: W, height: H, objectFit: 'cover', objectPosition: '40% 50%', opacity: win(t, PHOTO[0], PHOTO[1], 0.12), transform: `scale(${1.03 - 0.03 * ramp(t, PHOTO[0], PHOTO[1], Easing.linear)})`}}
+          />
+        )}
         {hook && <HookTitle t={t} />}
         <Big120 t={t} />
         <FinalTitle t={t} />
@@ -367,11 +371,6 @@ export const Reel: React.FC = () => {
 
       {!L.circle && L.scale >= 0.999 && <SideCaptions t={t} />}
 
-      <PillStack t={t} a={8.0} b={10.5} items={[{w: 'Симпл', at: 8.12}, {w: 'Энтимати', at: 9.88}]} />
-      <PillStack t={t} a={19.1} b={19.95} items={[{w: 'Скворешник', at: 19.18, icon: 'pin'}]} />
-      <PillStack t={t} a={28.8} b={30.3} items={[{w: 'капучино', at: 28.96}]} />
-      <PillStack t={t} a={43.2} b={44.3} items={[{w: 'с ванилью', at: 43.34}]} />
-      <PillStack t={t} a={44.4} b={47.3} items={[{w: 'попкорн', at: 44.54, icon: 'check'}, {w: 'ириска', at: 45.38, icon: 'check'}]} />
       <Taste t={t} />
 
       {false && (
