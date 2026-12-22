@@ -122,7 +122,7 @@ export const ITEMS: Item[] = [
     to: 2.86,
     x: 80,
     y: 468,
-    size: 59,
+    size: 47,
     align: "left",
   },
   {
@@ -141,7 +141,7 @@ export const ITEMS: Item[] = [
     to: 2.86,
     x: 1000,
     y: 468,
-    size: 50,
+    size: 40,
     align: "right",
   },
   {
@@ -160,7 +160,7 @@ export const ITEMS: Item[] = [
     to: 6.08,
     x: 80,
     y: 468,
-    size: 62,
+    size: 50,
     align: "left",
   },
   {
@@ -179,7 +179,7 @@ export const ITEMS: Item[] = [
     to: 6.08,
     x: 1000,
     y: 468,
-    size: 55,
+    size: 44,
     align: "right",
   },
   {
@@ -189,7 +189,7 @@ export const ITEMS: Item[] = [
     to: 7.43,
     x: 80,
     y: 515,
-    size: 62,
+    size: 50,
     align: "left",
   },
   {
@@ -219,16 +219,16 @@ export const ITEMS: Item[] = [
     to: 9.13,
     x: 540,
     y: 730,
-    size: 68,
+    size: 54,
   },
   {
     kind: "thin",
     text: "место, где можно",
     at: 9.2,
     to: 10.77,
-    x: 540,
+    x: 500,
     y: 1290,
-    size: 68,
+    size: 54,
   },
   {
     kind: "beam",
@@ -255,7 +255,7 @@ export const ITEMS: Item[] = [
     to: 13.98,
     x: 540,
     y: 560,
-    size: 68,
+    size: 54,
   },
   {
     kind: "beam",
@@ -273,7 +273,7 @@ export const ITEMS: Item[] = [
     to: 15.92,
     x: 540,
     y: 560,
-    size: 68,
+    size: 54,
   },
   {
     kind: "bold",
@@ -282,7 +282,7 @@ export const ITEMS: Item[] = [
     to: 15.92,
     x: 540,
     y: 635,
-    size: 68,
+    size: 54,
   },
   {
     kind: "thin",
@@ -291,7 +291,7 @@ export const ITEMS: Item[] = [
     to: 17.35,
     x: 540,
     y: 560,
-    size: 68,
+    size: 54,
   },
   {
     kind: "beam",
@@ -309,7 +309,7 @@ export const ITEMS: Item[] = [
     to: 19.9,
     x: 540,
     y: 560,
-    size: 68,
+    size: 54,
   },
   {
     kind: "bold",
@@ -318,7 +318,7 @@ export const ITEMS: Item[] = [
     to: 19.9,
     x: 540,
     y: 640,
-    size: 68,
+    size: 54,
   },
   // Что есть в комплексе
   {
@@ -328,7 +328,7 @@ export const ITEMS: Item[] = [
     to: 21.2,
     x: 540,
     y: 420,
-    size: 68,
+    size: 54,
   },
   {
     kind: "beam",
@@ -347,7 +347,7 @@ export const ITEMS: Item[] = [
     to: 23.1,
     x: 265,
     y: 545,
-    size: 81,
+    size: 65,
     align: "left",
   },
   {
@@ -367,7 +367,7 @@ export const ITEMS: Item[] = [
     to: 24.5,
     x: 540,
     y: 405,
-    size: 75,
+    size: 60,
   },
   {
     kind: "beam",
@@ -403,7 +403,7 @@ export const ITEMS: Item[] = [
     to: 26.96,
     x: 500,
     y: 1275,
-    size: 75,
+    size: 60,
   },
   {
     kind: "beam",
@@ -421,7 +421,7 @@ export const ITEMS: Item[] = [
     to: 28.7,
     x: 500,
     y: 1330,
-    size: 68,
+    size: 54,
   },
   {
     kind: "beam",
@@ -470,7 +470,7 @@ export const ITEMS: Item[] = [
     to: 31.6,
     x: 1000,
     y: 465,
-    size: 59,
+    size: 47,
     align: "right",
   },
   {
@@ -489,7 +489,7 @@ export const ITEMS: Item[] = [
     to: 33.6,
     x: 80,
     y: 455,
-    size: 62,
+    size: 50,
     align: "left",
   },
   {
@@ -499,7 +499,7 @@ export const ITEMS: Item[] = [
     to: 33.6,
     x: 1000,
     y: 455,
-    size: 62,
+    size: 50,
     align: "right",
   },
   // Пригласительный
@@ -510,7 +510,7 @@ export const ITEMS: Item[] = [
     to: 36.68,
     x: 80,
     y: 400,
-    size: 62,
+    size: 50,
     align: "left",
   },
   {
@@ -520,7 +520,7 @@ export const ITEMS: Item[] = [
     to: 36.68,
     x: 1000,
     y: 400,
-    size: 62,
+    size: 50,
     align: "right",
   },
   {
@@ -540,7 +540,7 @@ export const ITEMS: Item[] = [
     to: 38.3,
     x: 80,
     y: 380,
-    size: 62,
+    size: 50,
     align: "left",
   },
   {
@@ -559,7 +559,7 @@ export const ITEMS: Item[] = [
     to: 39.98,
     x: 80,
     y: 338,
-    size: 68,
+    size: 54,
     align: "left",
   },
   {
@@ -578,7 +578,7 @@ export const ITEMS: Item[] = [
     to: 39.98,
     x: 1000,
     y: 338,
-    size: 62,
+    size: 50,
     align: "right",
   },
   // Цена
@@ -589,7 +589,7 @@ export const ITEMS: Item[] = [
     to: 43.02,
     x: 80,
     y: 335,
-    size: 62,
+    size: 50,
     align: "left",
   },
   {
@@ -599,7 +599,7 @@ export const ITEMS: Item[] = [
     to: 43.02,
     x: 80,
     y: 475,
-    size: 81,
+    size: 65,
     align: "left",
   },
   {
@@ -607,7 +607,7 @@ export const ITEMS: Item[] = [
     text: "1000",
     at: 41.3,
     to: 43.02,
-    x: 160,
+    x: 172,
     y: 455,
     size: 190,
     align: "left",
@@ -619,7 +619,7 @@ export const ITEMS: Item[] = [
     to: 43.02,
     x: 555,
     y: 425,
-    size: 70,
+    size: 56,
     align: "left",
   },
   {
@@ -629,7 +629,7 @@ export const ITEMS: Item[] = [
     to: 43.02,
     x: 555,
     y: 490,
-    size: 70,
+    size: 56,
     align: "left",
   },
   // Призыв
@@ -640,7 +640,7 @@ export const ITEMS: Item[] = [
     to: 44.45,
     x: 540,
     y: 400,
-    size: 72,
+    size: 58,
   },
   {
     kind: "beam",
@@ -658,7 +658,7 @@ export const ITEMS: Item[] = [
     to: 45.75,
     x: 500,
     y: 1290,
-    size: 72,
+    size: 58,
   },
   {
     kind: "beam",
@@ -676,7 +676,7 @@ export const ITEMS: Item[] = [
     to: 48.5,
     x: 80,
     y: 325,
-    size: 59,
+    size: 47,
     align: "left",
   },
   {
@@ -686,7 +686,7 @@ export const ITEMS: Item[] = [
     to: 48.5,
     x: 1000,
     y: 325,
-    size: 59,
+    size: 47,
     align: "right",
   },
   {
@@ -706,7 +706,7 @@ export const ITEMS: Item[] = [
     to: 48.5,
     x: 1000,
     y: 610,
-    size: 70,
+    size: 56,
     align: "right",
   },
 ];

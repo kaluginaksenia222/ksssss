@@ -24,33 +24,32 @@ const WHITE = "#FFFFFF";
 const SHADOW =
   "drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 16px rgba(0,0,0,0.4))";
 
-const fonts = Promise.all(
-  (["500", "600", "700"] as const).flatMap((weight) => [
-    loadFont({
-      family: "SofiaCyr",
-      url: staticFile(
-        `fonts/sofia-sans-extra-condensed-cyrillic-${weight}-normal.woff2`,
-      ),
-      weight,
-    }),
-    loadFont({
-      family: "SofiaLat",
-      url: staticFile(
-        `fonts/sofia-sans-extra-condensed-latin-${weight}-normal.woff2`,
-      ),
-      weight,
-    }),
+// Заголовки — узкий Sofia Sans, мелкий текст и подписи — Montserrat
+const face = (family: string, file: string, weight: string) =>
+  loadFont({
+    family,
+    url: staticFile(`fonts/${file}-${weight}-normal.woff2`),
+    weight,
+  });
+const fonts = Promise.all([
+  face("SofiaCyr", "sofia-sans-extra-condensed-cyrillic", "700"),
+  face("SofiaLat", "sofia-sans-extra-condensed-latin", "700"),
+  ...["400", "500"].flatMap((w) => [
+    face("MontCyr", "montserrat-cyrillic", w),
+    face("MontLat", "montserrat-latin", w),
   ]),
-);
+]);
 const FONT = "SofiaLat, SofiaCyr, sans-serif";
+const SMALL = "MontLat, MontCyr, sans-serif";
 const WEIGHT = {
   track: 700,
   stop: 700,
   big: 700,
   beam: 700,
-  bold: 600,
-  thin: 500,
+  bold: 500,
+  thin: 400,
 } as const;
+const isSmall = (it: Item) => it.kind === "thin" || it.kind === "bold";
 
 // Слово не выходит за безопасную зону (x 55–1025); с обводкой — уже, чтобы петля легла вокруг
 const fitCache: Record<string, number> = {};
@@ -80,11 +79,11 @@ const place = (it: Item): React.CSSProperties => ({
   right: it.align === "right" ? 1080 - it.x : undefined,
   translate: it.align ? "0 -50%" : "-50% -50%",
   whiteSpace: "pre",
-  fontFamily: FONT,
+  fontFamily: isSmall(it) ? SMALL : FONT,
   fontWeight: WEIGHT[it.kind],
   fontSize: fit(it),
   lineHeight: 1,
-  letterSpacing: "0.01em",
+  letterSpacing: isSmall(it) ? "-0.02em" : "0.01em",
   color: WHITE,
 });
 
@@ -472,9 +471,9 @@ export const Gift: React.FC = () => {
           right: 70,
           display: "flex",
           justifyContent: "space-between",
-          fontFamily: FONT,
+          fontFamily: SMALL,
           fontWeight: 500,
-          fontSize: 34,
+          fontSize: 24,
           letterSpacing: "0.04em",
           color: WHITE,
           filter: SHADOW,
