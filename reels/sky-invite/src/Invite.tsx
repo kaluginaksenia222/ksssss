@@ -380,46 +380,120 @@ const introZoom = (t: number) => {
   return 1 + inn * back + interpolate(t, [2.25, 5.27], [0, 0.04], clamp);
 };
 
-// Пригласительные веером за головой: раскрываются из-за спины, на «ПОДАРКИ»
-// распахиваются чуть шире и прячутся обратно. Рисуются под маской героини.
-const FAN = [
-  { src: "card-front.png", at: 0.3, x: 318, r: -12 },
-  { src: "card-back.png", at: 0.42, x: 774, r: 12 },
+// Дождь из пригласительных за спиной героини: быстро влетают сверху, зависают
+// в замедлении и на конце «ПОДАРКИ» падают вниз. Рисуются под маской героини.
+// x, y — место посередине зависания; far — размытие дальних.
+const RAIN = [
+  {
+    src: "front",
+    x: 112,
+    y: 405,
+    w: 215,
+    r: -25,
+    rx: 35,
+    ry: 0,
+    far: 3,
+    at: 0.22,
+  },
+  {
+    src: "back",
+    x: 968,
+    y: 395,
+    w: 225,
+    r: 20,
+    rx: 0,
+    ry: 40,
+    far: 3,
+    at: 0.36,
+  },
+  {
+    src: "back",
+    x: 205,
+    y: 800,
+    w: 318,
+    r: -14,
+    rx: 0,
+    ry: 28,
+    far: 0,
+    at: 0.3,
+  },
+  {
+    src: "front",
+    x: 876,
+    y: 780,
+    w: 330,
+    r: 14,
+    rx: -25,
+    ry: 0,
+    far: 0,
+    at: 0.42,
+  },
+  {
+    src: "front",
+    x: 105,
+    y: 1120,
+    w: 265,
+    r: 24,
+    rx: 0,
+    ry: -42,
+    far: 1,
+    at: 0.5,
+  },
+  {
+    src: "back",
+    x: 985,
+    y: 1130,
+    w: 275,
+    r: -20,
+    rx: 38,
+    ry: 0,
+    far: 1,
+    at: 0.26,
+  },
 ];
-const FAN_W = 440;
-const Fan: React.FC = () => {
+const Rain: React.FC = () => {
   const t = useCurrentFrame() / 30;
   return (
     <AbsoluteFill>
-      {FAN.map((s, i) => {
-        const side = i ? 1 : -1;
-        const k = t - s.at;
-        if (k < 0) return null;
-        const open = interpolate(k, [0, 0.42], [0, 1], {
+      {RAIN.map((c, i) => {
+        if (t < c.at) return null;
+        const dir = i % 2 ? 1 : -1;
+        const inn = interpolate(t - c.at, [0, 0.5], [1, 0], {
           ...clamp,
-          easing: Easing.out(Easing.back(1.5)),
+          easing: Easing.out(Easing.cubic),
         });
-        const close = interpolate(t, [2.36, 2.6], [1, 0], {
-          ...clamp,
-          easing: Easing.in(Easing.cubic),
-        });
-        const p = open * close;
-        const j = t - 1.78 - i * 0.05;
-        const jump = j > 0 ? Math.sin(j * 13) * Math.exp(-j * 5) : 0;
-        const x = 552 + (s.x - 552) * p + side * jump * 6;
-        const y = 930 - 78 * p - jump * 8;
-        const rot = (s.r + side * jump * 5 + Math.sin(t * 2.4 + i * 2)) * p;
+        const drop = interpolate(
+          t,
+          [2.2 + i * 0.025, 2.52 + i * 0.02],
+          [0, 1],
+          {
+            ...clamp,
+            easing: Easing.in(Easing.quad),
+          },
+        );
+        const speed = c.far ? 48 : 72; // дальние падают медленнее
+        const y =
+          c.y + (t - 1.4) * speed - inn * (c.y + 300) + drop * (2250 - c.y);
+        // На «ПОДАРКИ» карточки качнуло
+        const j = t - 1.78 - i * 0.03;
+        const push = j > 0 ? Math.sin(j * 9) * Math.exp(-j * 3.5) : 0;
+        const swing = Math.sin(t * 1.9 + i * 1.7);
+        const move = Math.max(inn, drop);
+        const blur = c.far + move * (1 - Math.abs(2 * move - 1)) * 6;
+        const rz = c.r + swing * 4 + dir * (inn * 50 + drop * 60 + push * 9);
+        const rx = c.rx + (c.rx ? swing * 9 : 0) + inn * 50 + push * 14;
+        const ry = c.ry + (c.ry ? swing * 10 : 0) + dir * push * 14;
         return (
           <Img
-            key={s.src}
-            src={staticFile(s.src)}
+            key={i}
+            src={staticFile(`card-${c.src}.png`)}
             style={{
               position: "absolute",
-              width: FAN_W,
-              left: x - FAN_W / 2,
-              top: y - FAN_W / 3,
-              opacity: p <= 0.01 ? 0 : 1,
-              transform: `rotate(${rot}deg) scale(${0.5 + 0.5 * p})`,
+              width: c.w,
+              left: c.x - c.w / 2 + swing * 6,
+              top: y - c.w / 3,
+              filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
+              transform: `perspective(1400px) rotateX(${rx}deg) rotateY(${ry}deg) rotate(${rz}deg)`,
             }}
           />
         );
@@ -501,7 +575,7 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
           <Text key={it.text + it.at} it={it} />
         ))}
       </Sequence>
-      {s.f === 0 ? <Fan /> : null}
+      {s.f === 0 ? <Rain /> : null}
       {s.fg ? (
         <Sequence
           from={(s.fgFrom ?? s.f) - s.f}
@@ -571,9 +645,8 @@ const Sound: React.FC = () => {
     ["air", 0],
     ["hit", 0.3],
     ["air", 1.45], // отъезд
-    ["air", 0.3], // веер из пригласительных раскрылся
-    ["click", 0.62],
-    ["air", 2.36],
+    ["air", 0.3], // карточки влетели
+    ["air", 2.24], // и упали
     ...SCENES.filter((i) => i.lift).map((i): [keyof typeof SFX, number] => [
       "air",
       i.f / 30 - 0.03,
