@@ -25,7 +25,7 @@ const OUT = Easing.bezier(0.16, 1, 0.3, 1);
 const WHITE = '#FFFFFF';
 const END = 1424;
 
-const fonts = Promise.all([
+export const fonts = Promise.all([
   // крупные заголовки — узкий шрифт, как в ролике sky-gift
   loadFont({family: 'SofiaCyr', url: staticFile('fonts/sofia-sans-extra-condensed-cyrillic-700-normal.woff2'), weight: '700'}),
   loadFont({family: 'SofiaLat', url: staticFile('fonts/sofia-sans-extra-condensed-latin-700-normal.woff2'), weight: '700'}),
@@ -34,7 +34,7 @@ const fonts = Promise.all([
     loadFont({family: 'MontLat', url: staticFile(`fonts/montserrat-latin-${weight}-normal.woff2`), weight}),
   ]),
 ]);
-const FONT = 'MontLat, MontCyr, sans-serif';
+export const FONT = 'MontLat, MontCyr, sans-serif';
 const TITLE = 'SofiaLat, SofiaCyr, sans-serif';
 const TITLE_K = 1; // общий размер крупных заголовков
 const WEIGHT = {hook: 700, big: 700, beam: 700, bold: 500, thin: 500} as const;
@@ -100,7 +100,7 @@ const Oval: React.FC<{it: Item; t: number}> = ({it, t}) => {
   );
 };
 
-const Text: React.FC<{it: Item}> = ({it}) => {
+export const Text: React.FC<{it: Item}> = ({it}) => {
   const {fps} = useVideoConfig();
   const t = useCurrentFrame() / fps - it.at;
   const life = it.to - it.at;
@@ -195,9 +195,9 @@ const Text: React.FC<{it: Item}> = ({it}) => {
 };
 
 // Начала разделов: переход через размытие и мягкий свет
-const SOFT_CUTS = [150, 489, 744, 1002, 1233];
+export const SOFT_CUTS = [150, 489, 744, 1002, 1233];
 
-const Shot: React.FC<{s: (typeof SCENES)[number]}> = ({s}) => {
+export const Shot: React.FC<{s: (typeof SCENES)[number]; clean?: boolean}> = ({s, clean}) => {
   const local = useCurrentFrame();
   const len = s.to - s.f;
   const scale = interpolate(local, [0, len], s.push, {...clamp, easing: Easing.inOut(Easing.sin)});
@@ -205,7 +205,7 @@ const Shot: React.FC<{s: (typeof SCENES)[number]}> = ({s}) => {
   const outBlur = SOFT_CUTS.includes(s.to) ? interpolate(local, [len - 5, len], [0, 22], clamp) : 0;
   const blur = inBlur + outBlur;
   const move: React.CSSProperties = {width: 1080, height: 1920, position: 'absolute', transformOrigin: `${s.ox}px ${s.oy}px`, scale: String(scale)};
-  const here = ITEMS.filter((i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f);
+  const here = clean ? [] : ITEMS.filter((i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f);
   return (
     <AbsoluteFill style={{filter: blur > 0.2 ? `blur(${blur}px)` : undefined, scale: blur > 0.2 ? '1.04' : undefined}}>
       <Video src={staticFile(s.clip ?? 'source_orig.mp4')} trimBefore={s.clip ? 0 : s.f} muted style={move} />
@@ -214,12 +214,12 @@ const Shot: React.FC<{s: (typeof SCENES)[number]}> = ({s}) => {
           <Text key={it.text + it.at} it={it} />
         ))}
       </Sequence>
-      {s.fg ? <OffthreadVideo transparent src={staticFile(`fg_${s.fg}.webm`)} muted style={move} /> : null}
+      {s.fg && !clean ? <OffthreadVideo transparent src={staticFile(`fg_${s.fg}.webm`)} muted style={move} /> : null}
     </AbsoluteFill>
   );
 };
 
-const Light: React.FC<{f: number; power: number}> = ({f, power}) => {
+export const Light: React.FC<{f: number; power: number}> = ({f, power}) => {
   const k = useCurrentFrame() - f;
   if (k < -4 || k > 12) return null;
   return (
@@ -232,13 +232,13 @@ const Light: React.FC<{f: number; power: number}> = ({f, power}) => {
   );
 };
 
-const Cards: React.FC = () => {
+export const Cards: React.FC<{only?: number}> = ({only}) => {
   const {fps} = useVideoConfig();
   const t = useCurrentFrame() / fps;
   return (
     <>
       {CARDS.map((c, i) => {
-        if (t < c.at || t >= CARDS_TO) return null;
+        if (t < c.at || t >= CARDS_TO || (only !== undefined && only !== i)) return null;
         const p = interpolate(t - c.at, [0, 0.4], [0, 1], {...clamp, easing: OUT});
         const out = interpolate(t, [CARDS_TO - 0.17, CARDS_TO], [0, 1], clamp);
         const side = c.x < 540 ? -1 : 1;
@@ -268,13 +268,13 @@ const Cards: React.FC = () => {
   );
 };
 
-const Chat: React.FC = () => {
+export const Chat: React.FC<{only?: number}> = ({only}) => {
   const {fps} = useVideoConfig();
   const t = useCurrentFrame() / fps;
   return (
     <>
-      {CHAT.map((m) => {
-        if (t < m.from - 0.1) return null;
+      {CHAT.map((m, i) => {
+        if (t < m.from - 0.1 || (only !== undefined && only !== i)) return null;
         const p = interpolate(t, [m.from - 0.1, m.from + 0.2], [0, 1], {...clamp, easing: OUT});
         const n = Math.floor(interpolate(t, [m.from, m.typed], [0, m.text.length], clamp));
         const sent = interpolate(t, [m.sent, m.sent + 0.22], [0, 1], {...clamp, easing: OUT});
@@ -322,7 +322,7 @@ const Chat: React.FC = () => {
 
 // ─── Звук ───
 // Чтобы поставить звуки заказчицы: положить файлы в public/sfx2 с этими же именами.
-const SFX = {
+export const SFX = {
   air: {file: 'whoosh-short', v: 0.1},
   hit: {file: 'impact-bass-1', v: 0.065},
   click: {file: 'click-soft', v: 0.13},
@@ -332,30 +332,30 @@ const SFX = {
 };
 const MUSIC = 0.14;
 const MUSIC_FROM = 16; // кадры: пауза в начале трека
+export const SOUNDS: [keyof typeof SFX, number, number?][] = [
+  // хук: щелчки счётчика, воздух на подъёме слова, мягкий удар в конце
+  ...HOOK_ROLL.map((t): [keyof typeof SFX, number] => ['key', t]),
+  ['air', HOOK_WORD - 0.1],
+  ['hit', HOOK_WORD + 0.12],
+  ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ['air', f / 30 - 0.2]),
+  ...[5.06, 16.5, 33.44].map((t): [keyof typeof SFX, number] => ['hit', t]),
+  // крупное слово — короткий воздух, кроме тех, что совпали со сменой сцены
+  ...ITEMS.filter((i) => i.kind === 'big' && !/^[123]$/.test(i.text) && !SOFT_CUTS.some((f) => Math.abs(f / 30 - i.at) < 0.5) && i.at > 0.2).map(
+    (i): [keyof typeof SFX, number] => ['air', i.at - 0.08],
+  ),
+  ...ITEMS.filter((i) => i.kind === 'beam').map((i): [keyof typeof SFX, number] => ['click', i.at + 0.05]),
+  ...CARDS.map((c): [keyof typeof SFX, number] => ['click', c.at + 0.05]),
+  ...ITEMS.filter((i) => i.text.startsWith('+')).map((i): [keyof typeof SFX, number] => ['key', i.at]),
+  ...CHAT.flatMap((m): [keyof typeof SFX, number, number?][] => [
+    ['type', m.from, m.typed - m.from],
+    ['send', m.sent],
+  ]),
+];
 const Sound: React.FC = () => {
   const {fps} = useVideoConfig();
-  const list: [keyof typeof SFX, number, number?][] = [
-    // хук: щелчки счётчика, воздух на подъёме слова, мягкий удар в конце
-    ...HOOK_ROLL.map((t): [keyof typeof SFX, number] => ['key', t]),
-    ['air', HOOK_WORD - 0.1],
-    ['hit', HOOK_WORD + 0.12],
-    ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ['air', f / 30 - 0.2]),
-    ...[5.06, 16.5, 33.44].map((t): [keyof typeof SFX, number] => ['hit', t]),
-    // крупное слово — короткий воздух, кроме тех, что совпали со сменой сцены
-    ...ITEMS.filter((i) => i.kind === 'big' && !/^[123]$/.test(i.text) && !SOFT_CUTS.some((f) => Math.abs(f / 30 - i.at) < 0.5) && i.at > 0.2).map(
-      (i): [keyof typeof SFX, number] => ['air', i.at - 0.08],
-    ),
-    ...ITEMS.filter((i) => i.kind === 'beam').map((i): [keyof typeof SFX, number] => ['click', i.at + 0.05]),
-    ...CARDS.map((c): [keyof typeof SFX, number] => ['click', c.at + 0.05]),
-    ...ITEMS.filter((i) => i.text.startsWith('+')).map((i): [keyof typeof SFX, number] => ['key', i.at]),
-    ...CHAT.flatMap((m): [keyof typeof SFX, number, number?][] => [
-      ['type', m.from, m.typed - m.from],
-      ['send', m.sent],
-    ]),
-  ];
   return (
     <>
-      {list.map(([k, at, dur], i) => (
+      {SOUNDS.map(([k, at, dur], i) => (
         <Sequence key={i} name={`SFX ${k}`} from={Math.max(0, Math.round(at * fps))} durationInFrames={Math.round((dur ?? 2) * fps)} layout="none">
           <Audio src={staticFile(`sfx2/${SFX[k].file}.wav`)} volume={SFX[k].v} />
         </Sequence>
