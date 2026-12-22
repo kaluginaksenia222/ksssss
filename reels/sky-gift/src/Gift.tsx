@@ -25,44 +25,50 @@ const SHADOW =
   "drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 16px rgba(0,0,0,0.4))";
 
 const fonts = Promise.all(
-  (["400", "500", "900"] as const).flatMap((weight) => [
+  (["500", "600", "700"] as const).flatMap((weight) => [
     loadFont({
-      family: "MontCyr",
-      url: staticFile(`fonts/montserrat-cyrillic-${weight}-normal.woff2`),
+      family: "SofiaCyr",
+      url: staticFile(
+        `fonts/sofia-sans-extra-condensed-cyrillic-${weight}-normal.woff2`,
+      ),
       weight,
     }),
     loadFont({
-      family: "MontLat",
-      url: staticFile(`fonts/montserrat-latin-${weight}-normal.woff2`),
+      family: "SofiaLat",
+      url: staticFile(
+        `fonts/sofia-sans-extra-condensed-latin-${weight}-normal.woff2`,
+      ),
       weight,
     }),
   ]),
 );
-const FONT = "MontLat, MontCyr, sans-serif";
+const FONT = "SofiaLat, SofiaCyr, sans-serif";
 const WEIGHT = {
-  track: 900,
-  stop: 900,
-  big: 900,
-  beam: 900,
-  bold: 500,
-  thin: 400,
+  track: 700,
+  stop: 700,
+  big: 700,
+  beam: 700,
+  bold: 600,
+  thin: 500,
 } as const;
 
 // Слово не выходит за безопасную зону (x 55–1025); с обводкой — уже, чтобы петля легла вокруг
 const fitCache: Record<string, number> = {};
+const widthOf: Record<string, number> = {};
 const fit = (it: Item): number => {
   if (it.kind === "thin" || it.kind === "bold") return it.size;
   const key = it.text + it.at;
   if (!fitCache[key]) {
     const ctx = document.createElement("canvas").getContext("2d")!;
-    ctx.font = `900 200px ${FONT}`;
+    ctx.font = `700 200px ${FONT}`;
     const n = it.text.length;
     const w =
-      ([...it.text].reduce((a, c) => a + ctx.measureText(c).width, 0) / 200 -
-        0.03 * n) *
+      ([...it.text].reduce((a, c) => a + ctx.measureText(c).width, 0) / 200 +
+        0.01 * n) *
       it.size;
     const max = it.align === "left" ? 1010 - it.x : it.oval ? 730 : 830;
     fitCache[key] = it.size * Math.min(1, max / w);
+    widthOf[key] = Math.min(max, w);
   }
   return fitCache[key];
 };
@@ -78,8 +84,7 @@ const place = (it: Item): React.CSSProperties => ({
   fontWeight: WEIGHT[it.kind],
   fontSize: fit(it),
   lineHeight: 1,
-  letterSpacing:
-    it.kind !== "thin" && it.kind !== "bold" ? "-0.03em" : "-0.02em",
+  letterSpacing: "0.01em",
   color: WHITE,
 });
 
@@ -89,15 +94,16 @@ const Oval: React.FC<{ it: Item; t: number }> = ({ it, t }) => {
     ...clamp,
     easing: Easing.inOut(Easing.cubic),
   });
-  const h = fit(it) * 1.75;
+  const h = fit(it) * 1.6;
+  const w = widthOf[it.text + it.at] + 150;
   return (
     <svg
       viewBox="0 0 1000 300"
       preserveAspectRatio="none"
       style={{
         position: "absolute",
-        left: 115,
-        width: 850,
+        left: it.x - w / 2,
+        width: w,
         height: h,
         top: it.y - h / 2,
         overflow: "visible",
@@ -275,19 +281,10 @@ const stopZoom = (t: number) => {
   });
   return (
     1 +
-    (inn * 0.46 + creep) * (1 - back) +
-    interpolate(t, [PAUSE.to + 1, 8.33], [0, 0.03], clamp)
+    (inn * 0.36 + creep) * (1 - back) +
+    interpolate(t, [PAUSE.to + 1, 7.43], [0, 0.03], clamp)
   );
 };
-// Насколько «темно» в паузе
-const hush = (t: number) =>
-  interpolate(
-    t,
-    [3.0, 3.6, PAUSE.to - 0.05, PAUSE.to + 0.35],
-    [0, 1, 1, 0],
-    clamp,
-  );
-
 const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const local = useCurrentFrame();
   const len = s.to - s.f;
@@ -370,15 +367,6 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
           />
         </Sequence>
       ) : null}
-      {s.zoom ? (
-        <AbsoluteFill
-          style={{
-            opacity: hush(t) * 0.8,
-            background:
-              "radial-gradient(ellipse 62% 46% at 50% 47%, transparent 35%, rgba(0,0,0,0.85) 100%)",
-          }}
-        />
-      ) : null}
     </AbsoluteFill>
   );
 };
@@ -414,7 +402,7 @@ const Sound: React.FC = () => {
     ["air", 0],
     ["hit", 0.3],
     ["air", 2.84],
-    ["intrigue", PAUSE.from - 0.1],
+    ["intrigue", PAUSE.from - 0.4],
     ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ["air", f / 30 - 0.2]),
     ...ITEMS.filter(
       (i) =>
@@ -426,7 +414,7 @@ const Sound: React.FC = () => {
     ...ITEMS.filter((i) => i.kind === "beam").map(
       (i): [keyof typeof SFX, number] => ["click", i.at + 0.05],
     ),
-    ...[36.6, 42.25].map((t): [keyof typeof SFX, number] => ["hit", t]),
+    ...[35.7, 41.35].map((t): [keyof typeof SFX, number] => ["hit", t]),
   ];
   return (
     <>
@@ -459,7 +447,7 @@ export const Gift: React.FC = () => {
   }, [ready, handle]);
   if (!ready) return null;
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000" }}>
+    <AbsoluteFill lang="ru" style={{ backgroundColor: "#000" }}>
       {SCENES.map((s) => (
         <Sequence
           key={s.f}
@@ -486,7 +474,7 @@ export const Gift: React.FC = () => {
           justifyContent: "space-between",
           fontFamily: FONT,
           fontWeight: 500,
-          fontSize: 24,
+          fontSize: 34,
           letterSpacing: "0.04em",
           color: WHITE,
           filter: SHADOW,
