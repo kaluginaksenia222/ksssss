@@ -1,0 +1,9 @@
+node_modules
+.DS_Store
+out/
+renders/
+# Видео, музыку и маски в репозитории не храним: он публичный
+public/**/*.mp4
+public/**/*.webm
+public/*.m4a
+src-media/
