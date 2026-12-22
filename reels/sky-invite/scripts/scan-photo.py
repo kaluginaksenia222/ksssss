@@ -17,21 +17,19 @@ def ink(g, keep, lo, hi, s):
     d = (blur(g, s) - cv2.resize(bg, (W, H)).astype(np.float32)) * keep
     top = blur(cv2.dilate(d, np.ones((61, 61))), 40)            # местная яркость букв
     return np.clip((d / np.maximum(top, 12) - lo) / (hi - lo), 0, 1), top
-def save(a, n, c0, c1, rel=0):
-    d = (np.linspace(0, 1, W)[None, :] * .6 + np.linspace(0, 1, H)[:, None] * .4)[..., None]
-    card = np.array(c0) * (1 - d) + np.array(c1) * d + np.random.default_rng(1).normal(0, 1, (H, W, 1))
-    if not np.isscalar(rel): card = card + rel[..., None]
-    gold = np.array((178, 224, 240)) * (1 - d) + np.array((150, 200, 222)) * d
+def save(a, n, rel=0):       # фон чёрный, буквы чисто белые — так попросила заказчица
+    card = np.zeros((H, W, 3)) + (0 if np.isscalar(rel) else np.maximum(rel, 0)[..., None])
+    a = np.where(a < .06, 0, a)
     a = a[..., None]; r = 10; m = np.zeros((H, W), np.uint8)
     cv2.rectangle(m, (r, 0), (W - r, H), 255, -1); cv2.rectangle(m, (0, r), (W, H - r), 255, -1)
     for p in ((r, r), (W - r, r), (r, H - r), (W - r, H - r)): cv2.circle(m, p, r, 255, -1, cv2.LINE_AA)
-    cv2.imwrite(f"{out}/card-{n}.png", np.dstack([np.clip(card * (1 - a) + gold * a, 0, 255).astype(np.uint8), m]))
+    cv2.imwrite(f"{out}/card-{n}.png", np.dstack([np.clip(card * (1 - a) + 255 * a, 0, 255).astype(np.uint8), m]))
 
 g = flat("front"); keep = np.zeros((H, W), np.float32)
 box(keep, .12, .36, .89, .61, 1); box(keep, .55, .5, .62, 1, 1)
 a, _ = ink(g, keep, .22, .78, 1.2)
 y = int(.965 * H); a[y:] = a[y - 1]                              # ножка Y до самого края
-save(a, "front", (36, 36, 33), (22, 22, 20))
+save(a, "front")
 
 g = flat("back"); keep = np.zeros((H, W), np.float32)
 box(keep, .03, .295, .97, .835, 1); box(keep, .03, .835, .97, .945, 1)
@@ -46,4 +44,4 @@ v = np.roll(v, (30 - py, 30 - px), (0, 1))
 s = np.s_[int(.84 * H):int(.905 * H), int(.39 * W):int(.55 * W)]; a[s] = v[s]
 b = blur(g, 1.5); rel = np.clip((b - blur(b, 14)) * 3.2, -16, 16)  # настоящее тиснение с фото
 m = np.zeros((H, W), np.float32); box(m, .22, .06, .80, .285, 1); rel *= blur(m, 12)
-save(a, "back", (44, 38, 34), (28, 24, 22), rel)
+save(a, "back", rel * 1.6)
