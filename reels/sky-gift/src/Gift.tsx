@@ -21,8 +21,12 @@ import { END, ITEMS, Item, PAUSE, SCENES, SOFT_CUTS, Scene } from "./data";
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const OUT = Easing.bezier(0.16, 1, 0.3, 1);
 const WHITE = "#FFFFFF";
+// Мелким строкам нужна плотнее: снег и небо светлые
+const SHADOW_SMALL =
+  "drop-shadow(0 0 1.5px rgba(0,0,0,0.75)) drop-shadow(0 1px 4px rgba(0,0,0,0.6)) drop-shadow(0 0 14px rgba(0,0,0,0.5))";
+// Видео не затемняем — читаемость держит только тень самих букв
 const SHADOW =
-  "drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 16px rgba(0,0,0,0.4))";
+  "drop-shadow(0 1px 2px rgba(0,0,0,0.55)) drop-shadow(0 0 10px rgba(0,0,0,0.45))";
 
 // Заголовки — узкий Sofia Sans, мелкий текст и подписи — Montserrat
 const face = (family: string, file: string, weight: string) =>
@@ -34,7 +38,7 @@ const face = (family: string, file: string, weight: string) =>
 const fonts = Promise.all([
   face("SofiaCyr", "sofia-sans-extra-condensed-cyrillic", "700"),
   face("SofiaLat", "sofia-sans-extra-condensed-latin", "700"),
-  ...["400", "500"].flatMap((w) => [
+  ...["500"].flatMap((w) => [
     face("MontCyr", "montserrat-cyrillic", w),
     face("MontLat", "montserrat-latin", w),
   ]),
@@ -47,7 +51,7 @@ const WEIGHT = {
   big: 700,
   beam: 700,
   bold: 500,
-  thin: 400,
+  thin: 500,
 } as const;
 const isSmall = (it: Item) => it.kind === "thin" || it.kind === "bold";
 
@@ -232,7 +236,9 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
   const dur = it.kind === "big" ? 0.3 : 0.24;
   return (
     <div style={wrap}>
-      <div style={{ ...place(it), filter: SHADOW }}>
+      <div
+        style={{ ...place(it), filter: isSmall(it) ? SHADOW_SMALL : SHADOW }}
+      >
         {chars.map((ch, i) => {
           const p = interpolate(t - i * step, [0, dur], [0, 1], {
             ...clamp,
@@ -301,7 +307,6 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
     ? interpolate(local, [len - 5, len], [0, 22], clamp)
     : 0;
   const blur = inBlur + outBlur;
-  const dim = s.dim * interpolate(local, [0, 8], [0.5, 1], clamp);
   const move: React.CSSProperties = {
     width: 1080,
     height: 1920,
@@ -312,11 +317,6 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const here = ITEMS.filter(
     (i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f,
   );
-  const shade = s.girl
-    ? "linear-gradient(180deg, rgba(0,0,0,0.7) 0%, #000 14%, #000 25%, transparent 40%)"
-    : s.side === "low"
-      ? "linear-gradient(0deg, rgba(0,0,0,0.6) 0%, #000 22%, #000 32%, rgba(0,0,0,0.3) 46%, transparent 56%)"
-      : "linear-gradient(180deg, rgba(0,0,0,0.75) 0%, #000 18%, #000 38%, rgba(0,0,0,0.3) 56%, transparent 70%)";
   return (
     <AbsoluteFill
       style={{
@@ -346,7 +346,6 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
           />
         </AbsoluteFill>
       ) : null}
-      <AbsoluteFill style={{ opacity: dim, background: shade }} />
       <Sequence from={-s.f} layout="none">
         {here.map((it) => (
           <Text key={it.text + it.at} it={it} />
@@ -476,7 +475,7 @@ export const Gift: React.FC = () => {
           fontSize: 24,
           letterSpacing: "0.04em",
           color: WHITE,
-          filter: SHADOW,
+          filter: SHADOW_SMALL,
           opacity: interpolate(frame, [10, 22], [0, 1], clamp),
         }}
       >

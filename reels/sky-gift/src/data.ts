@@ -17,8 +17,7 @@ export const PAUSE = { from: 3.4667, to: 3.9667 };
 export const END = 1453;
 
 // Кадр: src нет — основной ролик; src — полноэкранная перебивка из public/br.
-// dim — затемнение под текст, side — где текст; blurWall — размыть стену выше этой высоты (там вывеска, мешает титрам)
-// girl — затемнение только над головой, лицо не темнеет
+// Видео нигде не затемняется (правка заказчицы).
 export type Scene = {
   f: number;
   to: number;
@@ -30,9 +29,6 @@ export type Scene = {
   push: [number, number];
   ox?: number;
   oy?: number;
-  dim: number;
-  side?: "top" | "low";
-  girl?: boolean;
   blurWall?: number;
   zoom?: boolean;
 };
@@ -41,66 +37,58 @@ export const SCENES: Scene[] = [
   {
     f: 0,
     to: 223,
-    girl: true,
     fg: "A",
     fgFrom: 187,
     fgTo: 223,
     push: [1, 1],
     ox: 565,
     oy: 900,
-    dim: 0.2,
     zoom: true,
   },
   // Голос за кадром: перебивки по смыслу
-  { f: 223, to: 274, src: "pool", push: [1.0, 1.05], dim: 0.35 },
-  { f: 274, to: 323, src: "smile", push: [1.0, 1.04], dim: 0.55, side: "low" },
-  { f: 323, to: 346, src: "relax", push: [1.04, 1.0], dim: 0.6, side: "low" },
-  { f: 346, to: 420, src: "city", push: [1.0, 1.06], dim: 0.4 },
-  { f: 420, to: 478, src: "frost", push: [1.05, 1.0], dim: 0.45 },
-  { f: 478, to: 521, src: "water", push: [1.0, 1.05], dim: 0.4 },
-  { f: 521, to: 598, src: "sky", push: [1.06, 1.0], dim: 0.3 },
-  { f: 598, to: 636, src: "wide", push: [1.0, 1.04], dim: 0.35 },
-  { f: 636, to: 693, src: "two", push: [1.0, 1.05], dim: 0.4 },
-  { f: 693, to: 735, src: "indoor", push: [1.0, 1.04], dim: 0.35 },
-  { f: 735, to: 755, src: "tile", push: [1.03, 1.0], dim: 0.35 },
-  { f: 755, to: 777, src: "stones", push: [1.0, 1.03], dim: 0.35 },
-  { f: 777, to: 809, src: "aroma", push: [1.0, 1.03], dim: 0.55, side: "low" },
-  { f: 809, to: 862, src: "bucket", push: [1.0, 1.04], dim: 0.5, side: "low" },
+  { f: 223, to: 274, src: "pool", push: [1.0, 1.05] },
+  { f: 274, to: 323, src: "smile", push: [1.0, 1.04] },
+  { f: 323, to: 346, src: "relax", push: [1.04, 1.0] },
+  { f: 346, to: 420, src: "city", push: [1.0, 1.06] },
+  { f: 420, to: 478, src: "frost", push: [1.05, 1.0] },
+  { f: 478, to: 521, src: "water", push: [1.0, 1.05] },
+  { f: 521, to: 598, src: "sky", push: [1.06, 1.0] },
+  { f: 598, to: 636, src: "wide", push: [1.0, 1.04] },
+  { f: 636, to: 693, src: "two", push: [1.0, 1.05] },
+  { f: 693, to: 735, src: "indoor", push: [1.0, 1.04] },
+  { f: 735, to: 755, src: "tile", push: [1.03, 1.0] },
+  { f: 755, to: 777, src: "stones", push: [1.0, 1.03] },
+  { f: 777, to: 809, src: "aroma", push: [1.0, 1.03] },
+  { f: 809, to: 862, src: "bucket", push: [1.0, 1.04] },
   // Девушка
   {
     f: 862,
     to: 1009,
-    girl: true,
     push: [1.0, 1.05],
     ox: 540,
     oy: 1000,
-    dim: 0.45,
     blurWall: 800,
   },
   {
     f: 1009,
     to: 1200,
-    girl: true,
     fg: "E",
     fgFrom: 1061,
     fgTo: 1103,
     push: [1.0, 1.05],
     ox: 560,
     oy: 850,
-    dim: 0.35,
   },
   // Пригласительный в руке — сам по себе показывает смысл, оставлен
-  { f: 1200, to: 1292, push: [1.0, 1.04], oy: 0, dim: 0.45 },
-  { f: 1292, to: 1334, src: "fan", push: [1.0, 1.04], dim: 0.4 },
+  { f: 1200, to: 1292, push: [1.0, 1.04], oy: 0 },
+  { f: 1292, to: 1334, src: "fan", push: [1.0, 1.04] },
   {
     f: 1334,
     to: 1373,
     src: "splash",
     push: [1.0, 1.03],
-    dim: 0.55,
-    side: "low",
   },
-  { f: 1373, to: 1453, push: [1.13, 1.17], oy: 0, dim: 0.5 },
+  { f: 1373, to: 1453, push: [1.13, 1.17], oy: 0 },
 ];
 export const SOFT_CUTS = [223, 598, 862, 1009, 1200];
 
