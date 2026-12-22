@@ -744,7 +744,7 @@ export const Invite: React.FC = () => {
         <span>ЕКАТЕРИНБУРГ</span>
         <span>SKY INFINITY POOL</span>
       </div>
-      <Audio src={staticFile("voice.m4a")} />
+      <Audio src={staticFile("voice-clean.m4a")} />
       <Sound />
       <Audio
         src={staticFile("bg.m4a")}
