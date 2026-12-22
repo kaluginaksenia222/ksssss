@@ -366,7 +366,7 @@ const Sound: React.FC = () => {
 
 // Слои для CapCut на iPad: video — всё без титров, big — крупные заголовки, small — мелкий текст.
 // Титры на чёрном фоне: в CapCut слою ставится режим «Экран», чёрное исчезает без потерь для белого текста.
-export type Layer = 'video' | 'big' | 'small';
+export type Layer = 'video' | 'clean' | 'big' | 'small'; // clean — видео ещё и без фото и переписки
 export const Depth: React.FC<{layer?: Layer}> = ({layer}) => {
   const [handle] = useState(() => delayRender('fonts'));
   const [ready, setReady] = useState(false);
@@ -383,7 +383,7 @@ export const Depth: React.FC<{layer?: Layer}> = ({layer}) => {
     <AbsoluteFill lang="ru" style={{backgroundColor: '#000'}}>
       {SCENES.map((s) => (
         <Sequence key={s.f} from={s.f} durationInFrames={s.to - s.f} layout="none">
-          {layer === 'small' ? null : <Shot s={s} clean={layer === 'video'} mask={layer === 'big'} />}
+          {layer === 'small' ? null : <Shot s={s} clean={layer === 'video' || layer === 'clean'} mask={layer === 'big'} />}
         </Sequence>
       ))}
       {layer === 'big' || layer === 'small' ? null : (
@@ -392,14 +392,14 @@ export const Depth: React.FC<{layer?: Layer}> = ({layer}) => {
           {SOFT_CUTS.map((f) => (
             <Light key={f} f={f} power={0.6} />
           ))}
-          <Cards />
+          {layer === 'clean' ? null : <Cards />}
         </>
       )}
-      {ITEMS.filter((i) => !i.behind && (!layer || layer === (i.kind === 'thin' || i.kind === 'bold' ? 'small' : 'big'))).map((it) => (
+      {layer === 'clean' ? null : ITEMS.filter((i) => !i.behind && (!layer || layer === (i.kind === 'thin' || i.kind === 'bold' ? 'small' : 'big'))).map((it) => (
         <Text key={it.text + it.at} it={it} />
       ))}
-      {layer === 'big' || layer === 'small' ? null : <Chat />}
-      {layer === 'big' || layer === 'video' ? null : <div
+      {layer && layer !== 'video' ? null : <Chat />}
+      {layer && layer !== 'small' ? null : <div
         style={{
           position: 'absolute', top: 240, left: 70, right: 70, display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontWeight: 500, fontSize: 24, letterSpacing: '0.04em',
           color: WHITE, opacity: interpolate(frame, [10, 22], [0, 1], clamp),
