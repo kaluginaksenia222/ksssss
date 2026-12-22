@@ -7,3 +7,4 @@ public/**/*.mp4
 public/**/*.webm
 public/*.m4a
 src-media/
+public/lift_*

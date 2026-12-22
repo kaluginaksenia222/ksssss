@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Audio, Video } from "@remotion/media";
 import {
   AbsoluteFill,
+  Img,
   Easing,
   OffthreadVideo,
   Sequence,
@@ -40,6 +41,12 @@ const fonts = Promise.all([
 const FONT = "SofiaLat, SofiaCyr, sans-serif";
 const SMALL = "MontLat, MontCyr, sans-serif";
 const WEIGHT = {
+  rise: 700,
+  water: 700,
+  steam: 700,
+  park: 700,
+  count: 700,
+  flip: 700,
   track: 700,
   big: 700,
   beam: 700,
@@ -155,6 +162,159 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
     );
   }
 
+  if (it.kind === "rise") {
+    // Слово поднимается из-за линии горизонта, как солнце
+    const p = interpolate(t, [0, 0.7], [0, 1], { ...clamp, easing: OUT });
+    const y = it.clip ?? 1920;
+    return (
+      <AbsoluteFill
+        style={{
+          ...wrap,
+          maskImage: `linear-gradient(180deg, #000 ${y - 25}px, transparent ${y + 10}px)`,
+        }}
+      >
+        <div style={{ ...place(it), top: it.y + (1 - p) * 330 }}>{it.text}</div>
+      </AbsoluteFill>
+    );
+  }
+
+  if (it.kind === "water" || it.kind === "steam") {
+    return (
+      <div style={wrap}>
+        <div style={place(it)}>
+          {chars.map((ch, i) => {
+            const water = it.kind === "water";
+            const lag = water ? i * 0.03 : ((i * 7) % 5) * 0.035;
+            const p = interpolate(t - lag, [0, water ? 0.4 : 0.45], [0, 1], {
+              ...clamp,
+              easing: OUT,
+            });
+            const wave = water ? 5 + 16 * Math.exp(-t * 2.2) : 0;
+            const ph = t * 5.5 - i * 0.75;
+            return (
+              <span
+                key={i}
+                style={{
+                  display: "inline-block",
+                  opacity: p,
+                  translate: `0 ${(1 - p) * 60 + Math.sin(ph) * wave}px`,
+                  rotate: `${Math.cos(ph) * wave * 0.22}deg`,
+                  filter:
+                    p < 1
+                      ? `blur(${(1 - p) * (water ? 14 : 34)}px)`
+                      : undefined,
+                }}
+              >
+                {ch === " " ? "\u00A0" : ch}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (it.kind === "park") {
+    // Слово заезжает справа, тормозит и чуть откатывается
+    const p = interpolate(t, [0, 0.5], [0, 1], {
+      ...clamp,
+      easing: Easing.out(Easing.cubic),
+    });
+    const settle =
+      t > 0.42 ? Math.sin((t - 0.42) * 13) * Math.exp(-(t - 0.42) * 9) : 0;
+    return (
+      <div style={wrap}>
+        <div style={place(it)}>
+          <span
+            style={{
+              display: "inline-block",
+              transformOrigin: "50% 100%",
+              transform: `translateX(${(1 - p) * 880}px) skewX(${(1 - p) * -16 + settle * 9}deg)`,
+              filter: p < 0.98 ? `blur(${(1 - p) * 12}px)` : undefined,
+            }}
+          >
+            {it.text}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (it.kind === "count") {
+    const [from, dur] = it.count ?? [0, 0.5];
+    const [num, ...rest] = it.text.split(" ");
+    const p = interpolate(t, [0, dur], [0, 1], {
+      ...clamp,
+      easing: Easing.out(Easing.quad),
+    });
+    const n = Math.round(from + (Number(num) - from) * p);
+    const word = rest.join(" ");
+    const w = interpolate(t, [dur + 0.05, dur + 0.35], [0, 1], {
+      ...clamp,
+      easing: OUT,
+    });
+    return (
+      <div style={wrap}>
+        <div style={place(it)}>
+          {/* Место под число занято сразу, чтобы слово рядом не прыгало */}
+          <span style={{ position: "relative", display: "inline-block" }}>
+            <span style={{ visibility: "hidden" }}>{num}</span>
+            <span
+              style={{
+                position: "absolute",
+                right: 0,
+                top: 0,
+                opacity: interpolate(t, [0, 0.08], [0, 1], clamp),
+              }}
+            >
+              {n}
+            </span>
+          </span>
+          {word ? (
+            <span
+              style={{
+                display: "inline-block",
+                opacity: w,
+                translate: `${(1 - w) * 46}px 0`,
+                filter: w < 1 ? `blur(${(1 - w) * 16}px)` : undefined,
+              }}
+            >
+              {"\u00A0" + word}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  if (it.kind === "flip") {
+    // Дни недели перелистываются вверх и останавливаются на слове
+    const list = [...(it.flip ?? []), it.text];
+    const each = 0.1;
+    const k = Math.min(list.length - 1, Math.floor(t / each));
+    const last = k === list.length - 1;
+    const p = interpolate(t - k * each, [0, last ? 0.25 : each * 0.7], [0, 1], {
+      ...clamp,
+      easing: OUT,
+    });
+    return (
+      <div style={wrap}>
+        <div style={place(it)}>
+          <span
+            style={{
+              display: "inline-block",
+              opacity: p,
+              translate: `0 ${(1 - p) * 55}px`,
+              filter: p < 1 ? `blur(${(1 - p) * 8}px)` : undefined,
+            }}
+          >
+            {list[k]}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   if (it.kind === "beam") {
     // Слово мягко открывается слева направо, без световой плашки
     const p = interpolate(t, [0, 0.38], [0, 1], {
@@ -212,13 +372,24 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
   );
 };
 
+// Наезд на героиню на первом слове, отъезд — когда заголовок уходит
+const introZoom = (t: number) => {
+  const ease = { ...clamp, easing: Easing.inOut(Easing.cubic) };
+  const inn = interpolate(t, [0, 1.15], [0, 0.25], ease);
+  const back = interpolate(t, [1.4, 2.25], [1, 0], ease);
+  return 1 + inn * back + interpolate(t, [2.25, 5.27], [0, 0.04], clamp);
+};
+
+const LIFT = 8; // кадров на смену «этажа»
 const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const local = useCurrentFrame();
   const len = s.to - s.f;
-  const scale = interpolate(local, [0, len], s.push, {
-    ...clamp,
-    easing: Easing.inOut(Easing.sin),
-  });
+  const scale = s.zoom
+    ? introZoom((s.f + local) / 30)
+    : interpolate(local, [0, len], s.push, {
+        ...clamp,
+        easing: Easing.inOut(Easing.sin),
+      });
   const inBlur = SOFT_CUTS.includes(s.f)
     ? interpolate(local, [0, 9], [26, 0], { ...clamp, easing: OUT })
     : 0;
@@ -236,7 +407,14 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const here = ITEMS.filter(
     (i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f,
   );
-  return (
+  const lift = s.lift
+    ? interpolate(local, [0, LIFT], [1, 0], {
+        ...clamp,
+        easing: Easing.inOut(Easing.cubic),
+      })
+    : 0;
+  const prev = SCENES[SCENES.indexOf(s) - 1];
+  const shot = (
     <AbsoluteFill
       style={{
         filter: blur > 0.2 ? `blur(${blur}px)` : undefined,
@@ -291,6 +469,27 @@ const Shot: React.FC<{ s: Scene }> = ({ s }) => {
       ) : null}
     </AbsoluteFill>
   );
+  if (!lift) return shot;
+  // Уходящий кадр уезжает вверх, новый приезжает снизу
+  const speed = 4 * lift * (1 - lift) * 7;
+  return (
+    <AbsoluteFill style={{ filter: `blur(${speed}px)` }}>
+      <AbsoluteFill style={{ translate: `0 ${(lift - 1) * 1920}px` }}>
+        <Img
+          src={staticFile(`lift_${s.f}.jpg`)}
+          style={{
+            width: 1080,
+            height: 1920,
+            transformOrigin: `${prev.ox ?? 540}px ${prev.oy ?? 900}px`,
+            scale: String(prev.push[1]),
+          }}
+        />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ translate: `0 ${lift * 1920}px` }}>
+        {shot}
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
 };
 
 const Light: React.FC<{ f: number; power: number }> = ({ f, power }) => {
@@ -322,6 +521,24 @@ const Sound: React.FC = () => {
   const list: [keyof typeof SFX, number][] = [
     ["air", 0],
     ["hit", 0.3],
+    ["air", 1.45], // отъезд
+    ...SCENES.filter((i) => i.lift).map((i): [keyof typeof SFX, number] => [
+      "air",
+      i.f / 30 - 0.03,
+    ]),
+    ["air", 5.3], // слово из-за горизонта
+    ["air", 14.2],
+    ["air", 25.9], // парковка
+    ["click", 26.38],
+    // Счётчики и дни недели — тихие клавиши
+    ...[28.5, 28.62, 28.74, 28.88, 33.6, 33.7, 33.8, 33.92].map(
+      (t): [keyof typeof SFX, number] => ["key", t],
+    ),
+    ...[31.22, 31.32, 31.42, 31.52].map((t): [keyof typeof SFX, number] => [
+      "key",
+      t,
+    ]),
+    ["click", 31.62],
     ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ["air", f / 30 - 0.2]),
     ...ITEMS.filter(
       (i) =>
@@ -330,7 +547,7 @@ const Sound: React.FC = () => {
     ...ITEMS.filter((i) => /^(ХАЛАТ|ПОЛОТ|ТАПОЧ)/.test(i.text)).map(
       (i): [keyof typeof SFX, number] => ["key", i.at],
     ),
-    ...[28.8, 33.78].map((t): [keyof typeof SFX, number] => ["hit", t]),
+    ...[29.0, 34.1].map((t): [keyof typeof SFX, number] => ["hit", t]),
     ...ITEMS.filter((i) => i.kind === "beam").map(
       (i): [keyof typeof SFX, number] => ["click", i.at + 0.05],
     ),

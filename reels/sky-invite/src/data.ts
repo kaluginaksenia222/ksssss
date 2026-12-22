@@ -1,6 +1,20 @@
 // Ролик «SKY — пригласительный». Время — секунды исходника (он же готовый ролик).
 export type Item = {
-  kind: "track" | "big" | "thin" | "bold" | "beam";
+  kind:
+    | "track"
+    | "big"
+    | "thin"
+    | "bold"
+    | "beam"
+    | "rise" // поднимается из-за горизонта (clip)
+    | "water" // буквы качаются на волнах
+    | "steam" // проступает из пара
+    | "park" // заезжает справа и тормозит
+    | "count" // число отсчитывается от count[0], слово после числа — чуть позже
+    | "flip"; // перелистывает flip, потом само слово
+  clip?: number;
+  count?: [number, number]; // с какого числа, за сколько секунд
+  flip?: string[];
   text: string;
   at: number;
   to: number;
@@ -22,20 +36,23 @@ export type Scene = {
   push: [number, number];
   ox?: number;
   oy?: number;
+  zoom?: boolean; // наезд на героиню и отъезд в конце заголовка
+  lift?: boolean; // кадр приезжает снизу, как этаж в лифте
   src?: string; // другой файл вместо source.mp4
   blurWall?: number; // закрыть надпись на стене чистой стеной до этой высоты
 };
 export const SCENES: Scene[] = [
-  { f: 0, to: 79, push: [1, 1.03], ox: 560, oy: 900 },
+  { f: 0, to: 79, push: [1, 1], ox: 555, oy: 850, zoom: true },
   {
     f: 79,
     to: 158,
     fg: "B",
     fgFrom: 138,
     fgTo: 158,
-    push: [1.03, 1.07],
-    ox: 560,
-    oy: 900,
+    push: [1, 1],
+    ox: 555,
+    oy: 850,
+    zoom: true,
   },
   { f: 158, to: 222, push: [1, 1.05] },
   { f: 222, to: 264, push: [1, 1.04] },
@@ -44,11 +61,11 @@ export const SCENES: Scene[] = [
   { f: 341, to: 404, push: [1.04, 1] },
   { f: 404, to: 472, push: [1, 1.04] },
   { f: 472, to: 557, push: [1, 1.04] },
-  { f: 557, to: 594, push: [1.03, 1] },
-  { f: 594, to: 620, push: [1, 1.03] },
-  { f: 620, to: 656, push: [1, 1.03] },
+  { f: 557, lift: true, to: 594, push: [1.03, 1] },
+  { f: 594, lift: true, to: 620, push: [1, 1.03] },
+  { f: 620, lift: true, to: 656, push: [1, 1.03] },
   { f: 656, to: 683, push: [1.03, 1] },
-  { f: 683, to: 710, push: [1, 1.03] },
+  { f: 683, lift: true, to: 710, push: [1, 1.03] },
   { f: 710, to: 822, push: [1, 1.04], ox: 540, oy: 1000, blurWall: 790 },
   {
     f: 822,
@@ -84,7 +101,7 @@ export const ITEMS: Item[] = [
     at: 0.84,
     to: 2.74,
     x: 540,
-    y: 1410,
+    y: 1490,
     size: S,
   },
   {
@@ -102,7 +119,7 @@ export const ITEMS: Item[] = [
     at: 2.16,
     to: 2.74,
     x: 540,
-    y: 1460,
+    y: 1536,
     size: S,
   },
   {
@@ -152,7 +169,7 @@ export const ITEMS: Item[] = [
     behind: true,
   },
   {
-    kind: "beam",
+    kind: "rise",
     text: "БАССЕЙН",
     at: 5.3,
     to: 6.9,
@@ -160,6 +177,7 @@ export const ITEMS: Item[] = [
     y: 660,
     size: 172,
     align: "left",
+    clip: 915,
   },
   {
     kind: "thin",
@@ -251,7 +269,7 @@ export const ITEMS: Item[] = [
     align: "left",
   },
   {
-    kind: "beam",
+    kind: "water",
     text: "ТЁПЛОЙ ВОДОЙ",
     at: 14.2,
     to: 15.66,
@@ -304,7 +322,7 @@ export const ITEMS: Item[] = [
   {
     kind: "thin",
     text: "закрытый",
-    at: 18.66,
+    at: 18.78,
     to: 19.76,
     x: 80,
     y: 1300,
@@ -312,7 +330,7 @@ export const ITEMS: Item[] = [
     align: "left",
   },
   {
-    kind: "beam",
+    kind: "water",
     text: "БАССЕЙН",
     at: 19.1,
     to: 19.76,
@@ -322,7 +340,7 @@ export const ITEMS: Item[] = [
     align: "left",
   },
   {
-    kind: "beam",
+    kind: "steam",
     text: "ХАМАМ",
     at: 19.88,
     to: 20.63,
@@ -333,7 +351,7 @@ export const ITEMS: Item[] = [
   {
     kind: "beam",
     text: "СОЛЯНАЯ",
-    at: 20.68,
+    at: 20.8,
     to: 21.2,
     x: 715,
     y: 1290,
@@ -420,7 +438,7 @@ export const ITEMS: Item[] = [
     align: "left",
   },
   {
-    kind: "big",
+    kind: "park",
     text: "ПАРКОВКА",
     at: 25.94,
     to: 27.36,
@@ -470,15 +488,16 @@ export const ITEMS: Item[] = [
     align: "left",
   },
   {
-    kind: "big",
+    kind: "count",
     text: "12 МЕСЯЦЕВ",
-    at: 28.8,
+    at: 28.5,
     to: 29.66,
     x: 208,
     y: 550,
     size: 172,
     align: "left",
     behind: true,
+    count: [1, 0.5],
   },
   {
     kind: "thin",
@@ -511,14 +530,15 @@ export const ITEMS: Item[] = [
     align: "left",
   },
   {
-    kind: "big",
+    kind: "flip",
     text: "ДЕНЬ",
-    at: 31.58,
+    at: 31.22,
     to: 32.38,
     x: 376,
     y: 510,
     size: 195,
     align: "left",
+    flip: ["ПН", "СР", "ПТ", "СБ"],
   },
   {
     kind: "thin",
@@ -551,14 +571,15 @@ export const ITEMS: Item[] = [
     align: "left",
   },
   {
-    kind: "big",
+    kind: "count",
     text: "1000",
-    at: 33.78,
+    at: 33.6,
     to: 35.12,
     x: 135,
     y: 535,
     size: 150,
     align: "left",
+    count: [0, 0.5],
   },
   {
     kind: "thin",
