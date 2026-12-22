@@ -36,7 +36,7 @@ const fonts = Promise.all([
 ]);
 const FONT = 'MontLat, MontCyr, sans-serif';
 const TITLE = 'SofiaLat, SofiaCyr, sans-serif';
-const TITLE_K = 1.15; // узкие буквы — чуть выше, чтобы заголовок держал вес
+const TITLE_K = 1; // общий размер крупных заголовков
 const WEIGHT = {hook: 700, big: 700, beam: 700, bold: 500, thin: 500} as const;
 
 // Слово не выходит за безопасную зону (x 55–1025); с обводкой — уже, чтобы петля легла вокруг
@@ -208,7 +208,7 @@ const Shot: React.FC<{s: (typeof SCENES)[number]}> = ({s}) => {
   const here = ITEMS.filter((i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f);
   return (
     <AbsoluteFill style={{filter: blur > 0.2 ? `blur(${blur}px)` : undefined, scale: blur > 0.2 ? '1.04' : undefined}}>
-      <Video src={staticFile('source_orig.mp4')} trimBefore={s.f} muted style={move} />
+      <Video src={staticFile(s.clip ?? 'source_orig.mp4')} trimBefore={s.clip ? 0 : s.f} muted style={move} />
       <Sequence from={-s.f} layout="none">
         {here.map((it) => (
           <Text key={it.text + it.at} it={it} />

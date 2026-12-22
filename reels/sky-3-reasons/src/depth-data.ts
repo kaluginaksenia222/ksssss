@@ -18,7 +18,7 @@ export type Item = {
 };
 
 // Сцены исходника (кадры 30 к/с). fg — вырезанная героиня этой сцены.
-// push — плавный наезд за сцену, ox/oy — точка наезда (лицо). Видео не затемняем
+// push — плавный наезд за сцену, ox/oy — точка наезда (лицо). clip — перебивка на весь экран вместо исходника. Видео не затемняем
 export const SCENES = [
   {f: 0, to: 150, fg: 'A', push: [1.0, 1.05], ox: 600, oy: 950},
   {f: 150, to: 305, fg: 'B', push: [1.05, 1.0], ox: 600, oy: 750},
@@ -33,10 +33,10 @@ export const SCENES = [
   {f: 712, to: 744, push: [1.0, 1.03], ox: 540, oy: 900},
   {f: 744, to: 838, fg: 'F', push: [1.0, 1.05], ox: 600, oy: 850},
   {f: 838, to: 880, push: [1.04, 1.0], ox: 540, oy: 900},
-  {f: 880, to: 1002, fg: 'G', push: [1.0, 1.05], ox: 520, oy: 850},
+  {f: 880, to: 1002, clip: 'paren.mp4', push: [1.0, 1.04], ox: 540, oy: 960},
   {f: 1002, to: 1233, fg: 'H', push: [1.0, 1.05], ox: 580, oy: 850},
   {f: 1233, to: 1424, fg: 'I', push: [1.0, 1.05], ox: 560, oy: 880},
-] as {f: number; to: number; fg?: string; push: [number, number]; ox: number; oy: number}[];
+] as {f: number; to: number; fg?: string; clip?: string; push: [number, number]; ox: number; oy: number}[];
 
 export const ITEMS: Item[] = [
   // Хук
@@ -61,7 +61,7 @@ export const ITEMS: Item[] = [
   {kind: 'thin', text: 'тёплая', at: 13.8, to: 14.62, x: 540, y: 470, size: 65},
   {kind: 'beam', text: 'ВОДА', at: 14.05, to: 14.62, x: 540, y: 590, size: 148},
   {kind: 'thin', text: 'и невероятный', at: 14.72, to: 16.25, x: 90, y: 450, size: 54, align: 'left'},
-  {kind: 'big', text: 'ВИД', at: 15.1, to: 16.25, x: 265, y: 610, size: 235},
+  {kind: 'big', text: 'ВИД', at: 15.1, to: 16.25, x: 244, y: 610, size: 235},
   {kind: 'thin', text: 'на город', at: 15.42, to: 16.25, x: 90, y: 770, size: 54, align: 'left'},
   // 02
   {kind: 'big', text: '2', at: 16.5, to: 17.42, x: 345, y: 610, size: 296, behind: true},
@@ -86,11 +86,11 @@ export const ITEMS: Item[] = [
   {kind: 'thin', text: 'полноценно', at: 27.95, to: 29.28, x: 540, y: 430, size: 65},
   {kind: 'beam', text: 'ПЕРЕКУСИТЬ', at: 28.4, to: 29.28, x: 540, y: 530, size: 115},
   // парения
-  {kind: 'thin', text: 'а для особого', at: 29.4, to: 31.2, x: 80, y: 335, size: 50, align: 'left'},
-  {kind: 'big', text: 'РАССЛАБЛЕНИЯ', at: 30.0, to: 31.2, x: 540, y: 430, size: 110, behind: true},
-  {kind: 'thin', text: 'можно выбрать', at: 31.25, to: 33.35, x: 80, y: 335, size: 47, align: 'left'},
-  {kind: 'thin', text: 'индивидуальные', at: 31.84, to: 33.35, x: 80, y: 402, size: 54, align: 'left'},
-  {kind: 'big', text: 'ПАРЕНИЯ', at: 32.35, to: 33.35, x: 540, y: 525, size: 171, behind: true},
+  {kind: 'thin', text: 'а для особого', at: 29.4, to: 29.98, x: 440, y: 720, size: 50},
+  {kind: 'big', text: 'РАССЛАБЛЕНИЯ', at: 30.0, to: 31.2, x: 540, y: 345, size: 110},
+  {kind: 'thin', text: 'можно выбрать', at: 31.25, to: 33.35, x: 540, y: 330, size: 47},
+  {kind: 'thin', text: 'индивидуальные', at: 31.84, to: 33.35, x: 540, y: 395, size: 54},
+  {kind: 'big', text: 'ПАРЕНИЯ', at: 32.35, to: 33.35, x: 540, y: 900, size: 171},
   // 03
   {kind: 'big', text: '3', at: 33.44, to: 35.0, x: 335, y: 690, size: 296, behind: true},
   {kind: 'thin', text: 'нашим гостям', at: 34.06, to: 35.0, x: 80, y: 480, size: 50, align: 'left'},
