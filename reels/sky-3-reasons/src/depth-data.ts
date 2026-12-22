@@ -47,7 +47,8 @@ export const ITEMS: Item[] = [
   {kind: 'bold', text: 'на Новый год', at: 4.14, to: 4.95, x: 1000, y: 574, size: 38, align: 'right'},
   // 01
   {kind: 'big', text: '1', at: 5.06, to: 7.05, x: 250, y: 560, size: 296, behind: true},
-  {kind: 'thin', text: 'это возможность устроить себе', at: 5.66, to: 7.05, x: 335, y: 490, size: 38, align: 'left'},
+  {kind: 'thin', text: 'это возможность', at: 5.66, to: 7.05, x: 326, y: 463, size: 38, align: 'left'},
+  {kind: 'thin', text: 'устроить себе', at: 6.28, to: 7.05, x: 326, y: 511, size: 38, align: 'left'},
   {kind: 'thin', text: 'настоящий', at: 7.16, to: 8.4, x: 316, y: 385, size: 38, align: 'left'},
   {kind: 'big', text: 'ОТДЫХ', at: 7.6, to: 8.4, x: 540, y: 500, size: 205, behind: true},
   {kind: 'thin', text: 'не выезжая из', at: 8.48, to: 10.12, x: 80, y: 405, size: 38, align: 'left'},
