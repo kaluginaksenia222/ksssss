@@ -191,36 +191,21 @@ const Text: React.FC<{ it: Item }> = ({ it }) => {
   }
 
   if (it.kind === "beam") {
-    // Полоса света проходит слева направо и оставляет за собой слово
+    // Слово мягко открывается слева направо, без световой плашки
     const p = interpolate(t, [0, 0.38], [0, 1], {
       ...clamp,
       easing: Easing.inOut(Easing.cubic),
     });
-    const glow = interpolate(t, [0, 0.06, 0.3, 0.46], [0, 1, 1, 0], clamp);
+    const mask =
+      p < 1
+        ? `linear-gradient(90deg, #000 ${p * 125 - 25}%, transparent ${p * 125}%)`
+        : undefined;
     return (
       <div style={wrap}>
-        <div style={{ ...place(it) }}>
-          <span
-            style={{
-              clipPath: `inset(-20% ${(1 - p) * 100}% -20% -5%)`,
-              display: "inline-block",
-            }}
-          >
+        <div style={place(it)}>
+          <span style={{ maskImage: mask, display: "inline-block" }}>
             {it.text}
           </span>
-          <div
-            style={{
-              position: "absolute",
-              top: "6%",
-              height: "88%",
-              width: `${22 * (1 - Math.abs(p - 0.5))}%`,
-              left: `${p * 88}%`,
-              background: WHITE,
-              opacity: glow,
-              filter: "blur(7px)",
-              boxShadow: "0 0 50px 12px rgba(255,255,255,0.65)",
-            }}
-          />
         </div>
       </div>
     );

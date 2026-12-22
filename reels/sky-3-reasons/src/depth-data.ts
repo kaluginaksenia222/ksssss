@@ -2,7 +2,7 @@
 // big   — крупное слово капсом; behind: true — слой ЗА героиней (нужна маска fg_*.webm).
 //         Голова закрывает слово только у названий причин (ОТДЫХ, ВСЁ, НИ О ЧЁМ), остальные стоят выше макушки
 // hook  — заголовок ролика: цифра прокручивается 1-2-3, слово поднимается из-за головы
-// thin  — тонкая строка, bold — жирная мелкая, beam — жирное слово, которое открывает световая полоса
+// thin  — тонкая строка, bold — жирная мелкая, beam — жирное слово, которое мягко открывается слева направо
 export type Item = {
   kind: 'hook' | 'big' | 'thin' | 'bold' | 'beam';
   text: string;
@@ -18,33 +18,33 @@ export type Item = {
 };
 
 // Сцены исходника (кадры 30 к/с). fg — вырезанная героиня этой сцены.
-// push — плавный наезд за сцену, ox/oy — точка наезда (лицо), dim — мягкое затемнение фона за словом
+// push — плавный наезд за сцену, ox/oy — точка наезда (лицо). Видео не затемняем
 export const SCENES = [
-  {f: 0, to: 150, fg: 'A', push: [1.0, 1.05], ox: 600, oy: 950, dim: 0.42},
-  {f: 150, to: 305, fg: 'B', push: [1.05, 1.0], ox: 600, oy: 750, dim: 0.35},
-  {f: 305, to: 391, push: [1.0, 1.05], ox: 540, oy: 900, dim: 0},
-  {f: 391, to: 441, push: [1.05, 1.0], ox: 540, oy: 900, dim: 0.2},
-  {f: 441, to: 489, push: [1.0, 1.05], ox: 540, oy: 900, dim: 0.08},
-  {f: 489, to: 591, fg: 'D', push: [1.0, 1.05], ox: 620, oy: 800, dim: 0.35},
-  {f: 591, to: 622, push: [1.0, 1.03], ox: 540, oy: 900, dim: 0.28},
-  {f: 622, to: 651, push: [1.03, 1.0], ox: 540, oy: 900, dim: 0.28},
-  {f: 651, to: 681, push: [1.0, 1.03], ox: 540, oy: 900, dim: 0.28},
-  {f: 681, to: 712, push: [1.03, 1.0], ox: 540, oy: 900, dim: 0.28},
-  {f: 712, to: 744, push: [1.0, 1.03], ox: 540, oy: 900, dim: 0.28},
-  {f: 744, to: 838, fg: 'F', push: [1.0, 1.05], ox: 600, oy: 850, dim: 0.5},
-  {f: 838, to: 880, push: [1.04, 1.0], ox: 540, oy: 900, dim: 0.28},
-  {f: 880, to: 1002, fg: 'G', push: [1.0, 1.05], ox: 520, oy: 850, dim: 0.45},
-  {f: 1002, to: 1233, fg: 'H', push: [1.0, 1.05], ox: 580, oy: 850, dim: 0.5},
-  {f: 1233, to: 1424, fg: 'I', push: [1.0, 1.05], ox: 560, oy: 880, dim: 0.28},
-] as {f: number; to: number; fg?: string; push: [number, number]; ox: number; oy: number; dim: number}[];
+  {f: 0, to: 150, fg: 'A', push: [1.0, 1.05], ox: 600, oy: 950},
+  {f: 150, to: 305, fg: 'B', push: [1.05, 1.0], ox: 600, oy: 750},
+  {f: 305, to: 391, push: [1.0, 1.05], ox: 540, oy: 900},
+  {f: 391, to: 441, push: [1.05, 1.0], ox: 540, oy: 900},
+  {f: 441, to: 489, push: [1.0, 1.05], ox: 540, oy: 900},
+  {f: 489, to: 591, fg: 'D', push: [1.0, 1.05], ox: 620, oy: 800},
+  {f: 591, to: 622, push: [1.0, 1.03], ox: 540, oy: 900},
+  {f: 622, to: 651, push: [1.03, 1.0], ox: 540, oy: 900},
+  {f: 651, to: 681, push: [1.0, 1.03], ox: 540, oy: 900},
+  {f: 681, to: 712, push: [1.03, 1.0], ox: 540, oy: 900},
+  {f: 712, to: 744, push: [1.0, 1.03], ox: 540, oy: 900},
+  {f: 744, to: 838, fg: 'F', push: [1.0, 1.05], ox: 600, oy: 850},
+  {f: 838, to: 880, push: [1.04, 1.0], ox: 540, oy: 900},
+  {f: 880, to: 1002, fg: 'G', push: [1.0, 1.05], ox: 520, oy: 850},
+  {f: 1002, to: 1233, fg: 'H', push: [1.0, 1.05], ox: 580, oy: 850},
+  {f: 1233, to: 1424, fg: 'I', push: [1.0, 1.05], ox: 560, oy: 880},
+] as {f: number; to: number; fg?: string; push: [number, number]; ox: number; oy: number}[];
 
 export const ITEMS: Item[] = [
   // Хук
   {kind: 'hook', text: '3 ПРИЧИНЫ', at: 0, to: 3.45, x: 540, y: 690, size: 146, behind: true},
-  {kind: 'thin', text: 'почему пригласительный', at: 1.38, to: 2.5, x: 80, y: 574, size: 47, align: 'left'},
-  {kind: 'thin', text: 'в SKY — лучший', at: 2.56, to: 4.95, x: 80, y: 574, size: 47, align: 'left'},
+  {kind: 'thin', text: 'почему пригласительный', at: 1.38, to: 2.5, x: 1000, y: 405, size: 47, align: 'right'},
+  {kind: 'thin', text: 'в SKY — лучший', at: 2.56, to: 4.95, x: 1000, y: 405, size: 47, align: 'right'},
   {kind: 'beam', text: 'ПОДАРОК', at: 3.55, to: 4.95, x: 540, y: 690, size: 165, behind: true},
-  {kind: 'bold', text: 'на Новый год', at: 4.14, to: 4.95, x: 1000, y: 574, size: 40, align: 'right'},
+  {kind: 'bold', text: 'на Новый год', at: 4.14, to: 4.95, x: 1000, y: 472, size: 40, align: 'right'},
   // 01
   {kind: 'big', text: '1', at: 5.06, to: 7.05, x: 250, y: 560, size: 296, behind: true},
   {kind: 'thin', text: 'это возможность устроить себе', at: 5.66, to: 7.05, x: 80, y: 340, size: 43, align: 'left'},
@@ -53,13 +53,13 @@ export const ITEMS: Item[] = [
   {kind: 'thin', text: 'не выезжая из', at: 8.48, to: 10.12, x: 80, y: 395, size: 50, align: 'left'},
   {kind: 'big', text: 'ЕКАТЕРИНБУРГА', at: 9.15, to: 10.12, x: 540, y: 484, size: 103, behind: true},
   // бассейны
-  {kind: 'thin', text: 'в нашем комплексе', at: 10.26, to: 13.7, x: 90, y: 420, size: 43, align: 'left'},
-  {kind: 'big', text: '2', at: 11.3, to: 13.7, x: 175, y: 600, size: 287},
-  {kind: 'thin', text: 'панорамных', at: 11.6, to: 13.7, x: 310, y: 545, size: 65, align: 'left'},
-  {kind: 'beam', text: 'БАССЕЙНА', at: 12.1, to: 13.7, x: 305, y: 635, size: 90, align: 'left'},
-  {kind: 'thin', text: 'под открытым небом', at: 12.68, to: 13.7, x: 312, y: 725, size: 43, align: 'left'},
-  {kind: 'thin', text: 'тёплая', at: 13.8, to: 14.62, x: 540, y: 560, size: 65},
-  {kind: 'beam', text: 'ВОДА', at: 14.05, to: 14.62, x: 540, y: 682, size: 148},
+  {kind: 'thin', text: 'в нашем комплексе', at: 10.26, to: 13.7, x: 90, y: 345, size: 43, align: 'left'},
+  {kind: 'big', text: '2', at: 11.3, to: 13.7, x: 175, y: 515, size: 287},
+  {kind: 'thin', text: 'панорамных', at: 11.6, to: 13.7, x: 310, y: 462, size: 65, align: 'left'},
+  {kind: 'beam', text: 'БАССЕЙНА', at: 12.1, to: 13.7, x: 305, y: 550, size: 90, align: 'left'},
+  {kind: 'thin', text: 'под открытым небом', at: 12.68, to: 13.7, x: 312, y: 628, size: 43, align: 'left'},
+  {kind: 'thin', text: 'тёплая', at: 13.8, to: 14.62, x: 540, y: 470, size: 65},
+  {kind: 'beam', text: 'ВОДА', at: 14.05, to: 14.62, x: 540, y: 590, size: 148},
   {kind: 'thin', text: 'и невероятный', at: 14.72, to: 16.25, x: 90, y: 450, size: 54, align: 'left'},
   {kind: 'big', text: 'ВИД', at: 15.1, to: 16.25, x: 265, y: 610, size: 235},
   {kind: 'thin', text: 'на город', at: 15.42, to: 16.25, x: 90, y: 770, size: 54, align: 'left'},
@@ -83,14 +83,14 @@ export const ITEMS: Item[] = [
   {kind: 'thin', text: 'есть', at: 26.3, to: 27.9, x: 85, y: 552, size: 58, align: 'left'},
   {kind: 'beam', text: 'БАР', at: 26.5, to: 27.9, x: 228, y: 530, size: 150, align: 'left'},
   {kind: 'thin', text: 'где вы можете', at: 27.2, to: 27.9, x: 612, y: 552, size: 50, align: 'left'},
-  {kind: 'thin', text: 'полноценно', at: 27.95, to: 29.28, x: 540, y: 600, size: 65},
-  {kind: 'beam', text: 'ПЕРЕКУСИТЬ', at: 28.4, to: 29.28, x: 540, y: 700, size: 115},
+  {kind: 'thin', text: 'полноценно', at: 27.95, to: 29.28, x: 540, y: 430, size: 65},
+  {kind: 'beam', text: 'ПЕРЕКУСИТЬ', at: 28.4, to: 29.28, x: 540, y: 530, size: 115},
   // парения
-  {kind: 'thin', text: 'а для особого', at: 29.4, to: 31.2, x: 80, y: 560, size: 50, align: 'left'},
-  {kind: 'big', text: 'РАССЛАБЛЕНИЯ', at: 30.0, to: 31.2, x: 540, y: 650, size: 110, behind: true},
-  {kind: 'thin', text: 'можно выбрать', at: 31.25, to: 33.35, x: 80, y: 465, size: 47, align: 'left'},
-  {kind: 'thin', text: 'индивидуальные', at: 31.84, to: 33.35, x: 80, y: 532, size: 54, align: 'left'},
-  {kind: 'big', text: 'ПАРЕНИЯ', at: 32.35, to: 33.35, x: 540, y: 655, size: 171, behind: true},
+  {kind: 'thin', text: 'а для особого', at: 29.4, to: 31.2, x: 80, y: 335, size: 50, align: 'left'},
+  {kind: 'big', text: 'РАССЛАБЛЕНИЯ', at: 30.0, to: 31.2, x: 540, y: 430, size: 110, behind: true},
+  {kind: 'thin', text: 'можно выбрать', at: 31.25, to: 33.35, x: 80, y: 335, size: 47, align: 'left'},
+  {kind: 'thin', text: 'индивидуальные', at: 31.84, to: 33.35, x: 80, y: 402, size: 54, align: 'left'},
+  {kind: 'big', text: 'ПАРЕНИЯ', at: 32.35, to: 33.35, x: 540, y: 525, size: 171, behind: true},
   // 03
   {kind: 'big', text: '3', at: 33.44, to: 35.0, x: 335, y: 690, size: 296, behind: true},
   {kind: 'thin', text: 'нашим гостям', at: 34.06, to: 35.0, x: 80, y: 480, size: 50, align: 'left'},
@@ -105,8 +105,8 @@ export const ITEMS: Item[] = [
   {kind: 'beam', text: 'СТОИМОСТЬ', at: 39.85, to: 41.05, x: 540, y: 575, size: 141, behind: true},
   // финал
   {kind: 'big', text: 'ОТПРАВЬТЕ', at: 41.15, to: 43.75, x: 540, y: 664, size: 143, behind: true},
-  {kind: 'thin', text: 'это видео тому', at: 41.75, to: 43.75, x: 80, y: 480, size: 50, align: 'left'},
-  {kind: 'thin', text: 'кто всё ещё спрашивает', at: 42.68, to: 43.75, x: 80, y: 548, size: 50, align: 'left'},
+  {kind: 'thin', text: 'это видео тому', at: 41.75, to: 43.75, x: 80, y: 335, size: 50, align: 'left'},
+  {kind: 'thin', text: 'кто всё ещё спрашивает', at: 42.68, to: 43.75, x: 80, y: 403, size: 50, align: 'left'},
   {kind: 'big', text: 'НОВЫЙ ГОД', at: 44.45, to: 45.35, x: 540, y: 655, size: 143, behind: true},
   {kind: 'thin', text: 'кажется', at: 45.4, to: 47.6, x: 80, y: 430, size: 50, align: 'left'},
   {kind: 'big', text: 'НАМЁК', at: 45.85, to: 47.6, x: 540, y: 600, size: 191, behind: true, oval: true},

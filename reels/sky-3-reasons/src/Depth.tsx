@@ -23,7 +23,6 @@ import {CARDS, CARDS_TO, CHAT, ITEMS, Item, SCENES} from './depth-data';
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const OUT = Easing.bezier(0.16, 1, 0.3, 1);
 const WHITE = '#FFFFFF';
-const SHADOW = 'drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 16px rgba(0,0,0,0.4))';
 const END = 1424;
 
 const fonts = Promise.all([
@@ -38,7 +37,7 @@ const fonts = Promise.all([
 const FONT = 'MontLat, MontCyr, sans-serif';
 const TITLE = 'SofiaLat, SofiaCyr, sans-serif';
 const TITLE_K = 1.15; // узкие буквы — чуть выше, чтобы заголовок держал вес
-const WEIGHT = {hook: 700, big: 700, beam: 700, bold: 500, thin: 400} as const;
+const WEIGHT = {hook: 700, big: 700, beam: 700, bold: 500, thin: 500} as const;
 
 // Слово не выходит за безопасную зону (x 55–1025); с обводкой — уже, чтобы петля легла вокруг
 const fitCache: Record<string, number> = {};
@@ -84,7 +83,7 @@ const Oval: React.FC<{it: Item; t: number}> = ({it, t}) => {
     <svg
       viewBox="0 0 1000 300"
       preserveAspectRatio="none"
-      style={{position: 'absolute', left: 115, width: 850, height: h, top: it.y - h / 2, overflow: 'visible', filter: SHADOW}}
+      style={{position: 'absolute', left: 115, width: 850, height: h, top: it.y - h / 2, overflow: 'visible'}}
     >
       <path
         d="M 930 70 C 760 -5 300 -10 110 62 C -55 130 20 238 250 272 C 520 305 880 280 965 190 C 1020 120 900 40 690 22"
@@ -115,7 +114,7 @@ const Text: React.FC<{it: Item}> = ({it}) => {
     const size = fit(it);
     return (
       <div style={wrap}>
-        <div style={{...place(it), filter: SHADOW, display: 'flex', gap: size * 0.26}}>
+        <div style={{...place(it), display: 'flex', gap: size * 0.26}}>
           {/* цифра прокручивается 1 → 2 → 3, как на счётчике */}
           <span style={{position: 'relative', display: 'inline-block'}}>
             <span style={{opacity: 0}}>{num}</span>
@@ -155,26 +154,13 @@ const Text: React.FC<{it: Item}> = ({it}) => {
   }
 
   if (it.kind === 'beam') {
-    // Полоса света проходит слева направо и оставляет за собой слово
+    // Слово мягко открывается слева направо, без световой плашки
     const p = interpolate(t, [0, 0.38], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
-    const glow = interpolate(t, [0, 0.06, 0.3, 0.46], [0, 1, 1, 0], clamp);
+    const mask = p < 1 ? `linear-gradient(90deg, #000 ${p * 125 - 25}%, transparent ${p * 125}%)` : undefined;
     return (
       <div style={wrap}>
-        <div style={{...place(it), filter: SHADOW}}>
-          <span style={{clipPath: `inset(-20% ${(1 - p) * 100}% -20% -5%)`, display: 'inline-block'}}>{it.text}</span>
-          <div
-            style={{
-              position: 'absolute',
-              top: '6%',
-              height: '88%',
-              width: `${22 * (1 - Math.abs(p - 0.5))}%`,
-              left: `${p * 88}%`,
-              background: WHITE,
-              opacity: glow,
-              filter: 'blur(7px)',
-              boxShadow: '0 0 50px 12px rgba(255,255,255,0.65)',
-            }}
-          />
+        <div style={place(it)}>
+          <span style={{maskImage: mask, display: 'inline-block'}}>{it.text}</span>
         </div>
       </div>
     );
@@ -184,7 +170,7 @@ const Text: React.FC<{it: Item}> = ({it}) => {
   const dur = it.kind === 'big' ? 0.3 : 0.24;
   return (
     <div style={wrap}>
-      <div style={{...place(it), filter: SHADOW}}>
+      <div style={{...place(it)}}>
         {chars.map((ch, i) => {
           const p = interpolate(t - i * step, [0, dur], [0, 1], {...clamp, easing: OUT});
           return (
@@ -218,19 +204,11 @@ const Shot: React.FC<{s: (typeof SCENES)[number]}> = ({s}) => {
   const inBlur = SOFT_CUTS.includes(s.f) || s.f === 0 ? interpolate(local, [0, 9], [26, 0], {...clamp, easing: OUT}) : 0;
   const outBlur = SOFT_CUTS.includes(s.to) ? interpolate(local, [len - 5, len], [0, 22], clamp) : 0;
   const blur = inBlur + outBlur;
-  // Слово появилось — фон за ним чуть темнеет, героиня остаётся светлой
-  const dim = s.dim * interpolate(local, [0, 8], [0.4, 1], clamp);
   const move: React.CSSProperties = {width: 1080, height: 1920, position: 'absolute', transformOrigin: `${s.ox}px ${s.oy}px`, scale: String(scale)};
   const here = ITEMS.filter((i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f);
   return (
     <AbsoluteFill style={{filter: blur > 0.2 ? `blur(${blur}px)` : undefined, scale: blur > 0.2 ? '1.04' : undefined}}>
       <Video src={staticFile('source_orig.mp4')} trimBefore={s.f} muted style={move} />
-      <AbsoluteFill
-        style={{
-          opacity: dim,
-          background: 'linear-gradient(180deg, rgba(0,0,0,0.75) 0%, #000 28%, #000 42%, rgba(0,0,0,0.25) 62%, transparent 75%)',
-        }}
-      />
       <Sequence from={-s.f} layout="none">
         {here.map((it) => (
           <Text key={it.text + it.at} it={it} />
@@ -276,7 +254,6 @@ const Cards: React.FC = () => {
               borderRadius: 20,
               overflow: 'hidden',
               border: '4px solid #fff',
-              boxShadow: '0 14px 40px rgba(0,0,0,0.35)',
               opacity: p * (1 - out),
               translate: `${side * (1 - p) * 240}px 0`,
               rotate: `${c.r + side * (1 - p) * 10}deg`,
@@ -418,7 +395,7 @@ export const Depth: React.FC = () => {
       <div
         style={{
           position: 'absolute', top: 240, left: 70, right: 70, display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontWeight: 500, fontSize: 24, letterSpacing: '0.04em',
-          color: WHITE, filter: SHADOW, opacity: interpolate(frame, [10, 22], [0, 1], clamp),
+          color: WHITE, opacity: interpolate(frame, [10, 22], [0, 1], clamp),
         }}
       >
         <span>ЕКАТЕРИНБУРГ</span>
