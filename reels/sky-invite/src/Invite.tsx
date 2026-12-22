@@ -380,6 +380,64 @@ const introZoom = (t: number) => {
   return 1 + inn * back + interpolate(t, [2.25, 5.27], [0, 0.04], clamp);
 };
 
+// Стикеры: отсканированный пригласительный прилепляется по бокам от головы
+const STICKERS = [
+  { src: "card-front.png", at: 0.3, x: 218, y: 812, w: 322, r: -9 },
+  { src: "card-back.png", at: 0.62, x: 866, y: 812, w: 322, r: 8 },
+];
+const STICKERS_OUT = 2.66;
+const Stickers: React.FC = () => {
+  const t = useCurrentFrame() / 30;
+  return (
+    <AbsoluteFill>
+      {STICKERS.map((s, i) => {
+        const k = t - s.at;
+        if (k < 0) return null;
+        // Въезжает сбоку (лицо не закрывает), прилипает с лёгкой пружиной, потом чуть покачивается
+        const land = interpolate(k, [0, 0.2], [0, 1], {
+          ...clamp,
+          easing: Easing.out(Easing.quad),
+        });
+        const spring =
+          k > 0.2 ? Math.sin((k - 0.2) * 24) * Math.exp(-(k - 0.2) * 9) : 0;
+        // На слове «ПОДАРКИ» оба подпрыгивают
+        const j = t - 1.78 - i * 0.07;
+        const jump = j > 0 ? Math.sin(j * 15) * Math.exp(-j * 5.5) : 0;
+        const out = interpolate(
+          t,
+          [STICKERS_OUT - 0.22 + i * 0.05, STICKERS_OUT + i * 0.05],
+          [0, 1],
+          { ...clamp, easing: Easing.in(Easing.cubic) },
+        );
+        const side = i ? 1 : -1;
+        const scale =
+          (1.15 - 0.15 * land - 0.07 * spring + 0.1 * jump) *
+          (0.85 + 0.15 * introZoom(t));
+        const rot =
+          s.r +
+          side * (1 - land) * 22 +
+          Math.sin(t * 2.6 + i * 2) * 1.2 +
+          jump * 5 * side +
+          out * 25 * side;
+        return (
+          <Img
+            key={s.src}
+            src={staticFile(s.src)}
+            style={{
+              position: "absolute",
+              width: s.w,
+              left: s.x - s.w / 2,
+              top: s.y - (s.w * 1050) / 1480 / 2,
+              opacity: interpolate(k, [0, 0.1], [0, 1], clamp),
+              transform: `translateX(${(out * 620 + (1 - land) * 460) * side}px) rotate(${rot}deg) scale(${scale})`,
+            }}
+          />
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
 const LIFT = 8; // кадров на смену «этажа»
 const Shot: React.FC<{ s: Scene }> = ({ s }) => {
   const local = useCurrentFrame();
@@ -522,6 +580,9 @@ const Sound: React.FC = () => {
     ["air", 0],
     ["hit", 0.3],
     ["air", 1.45], // отъезд
+    ["click", 0.5], // стикеры прилипли
+    ["click", 0.82],
+    ["air", 2.45],
     ...SCENES.filter((i) => i.lift).map((i): [keyof typeof SFX, number] => [
       "air",
       i.f / 30 - 0.03,
@@ -597,6 +658,9 @@ export const Invite: React.FC = () => {
       {SOFT_CUTS.map((f) => (
         <Light key={f} f={f} power={0.5} />
       ))}
+      <Sequence durationInFrames={84} layout="none">
+        <Stickers />
+      </Sequence>
       {ITEMS.filter((i) => !i.behind).map((it) => (
         <Text key={it.text + it.at} it={it} />
       ))}
