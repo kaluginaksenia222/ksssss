@@ -1,10 +1,10 @@
 #!/bin/bash
-# Продолжение последнего плана (кадры 1214–1360): тот же ход камеры, плавно до остановки → public/end2.mp4
+# Продолжение последнего плана (кадры 1214–1386): тот же ход камеры, плавно до остановки → public/end2.mp4
 set -e; cd "$(dirname "$0")/.."; T=${1:-/tmp}
 [ -f $T/i.mp4 ] || ffmpeg -v error -y -ss 39.2 -i src-media/source.mov -an -vf "minterpolate=fps=200:mi_mode=mci:mc_mode=aobmc:vsbmc=1,format=yuv420p" -c:v libx264 -preset ultrafast -crf 6 $T/i.mp4
 S=$(python3 -c "
 o=[]
-for n in range(146):
+for n in range(172):
     u=min(1,n/30/1.6); m=.58*1.6     # камера чуть ускоряется и мягко встаёт за 1,6 с
     s=m*(u**3-2*u**2+u)+1.187*(3*u**2-2*u**3)
     o.append(min(248,round((39.283+s-39.2)*200)))

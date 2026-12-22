@@ -15,6 +15,7 @@ import {
 } from "remotion";
 import { loadFont } from "@remotion/fonts";
 import { END, ITEMS, Item, MESSAGE, SCENES, SOFT_CUTS, Scene } from "./data";
+import { DELIVERED, SEND, Sms, TYPED } from "./Sms";
 
 // Стиль «Слово за головой» (.claude/skills/depth-title-montage).
 
@@ -642,66 +643,6 @@ const Light: React.FC<{ f: number; power: number }> = ({ f, power }) => {
 };
 
 // ─── Звук ───
-// Время каждой буквы: чуть неровно, как печатает человек, с паузой после строки
-const TYPED = (() => {
-  let t = MESSAGE.at;
-  return MESSAGE.lines.map((line, n) => {
-    if (n) t += n === 1 ? 0.28 : 0.08;
-    return [...line].map((ch, i) => {
-      t +=
-        0.036 + (((i * 7 + n * 3) % 5) / 5) * 0.022 + (ch === " " ? 0.02 : 0);
-      return { ch, at: t };
-    });
-  });
-})();
-const Message: React.FC = () => {
-  const t = useCurrentFrame() / 30;
-  if (t < MESSAGE.at - 0.25) return null;
-  const flat = TYPED.flat();
-  const end = flat[flat.length - 1].at;
-  // Строка, где стоит курсор: последняя начатая
-  const row = TYPED.reduce((r, l, i) => (t >= l[0].at ? i : r), 0);
-  const typing = t > MESSAGE.at && t < end;
-  const on = typing || Math.floor((t - end) / 0.4) % 2 === 0;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        left: MESSAGE.x,
-        top: MESSAGE.y - MESSAGE.size * 0.55,
-        fontFamily: FONT,
-        fontWeight: 700,
-        fontSize: MESSAGE.size,
-        lineHeight: 1.08,
-        color: WHITE,
-        whiteSpace: "pre",
-      }}
-    >
-      {TYPED.map((line, i) => (
-        <div key={i} style={{ height: MESSAGE.size * 1.08 }}>
-          {line
-            .filter((c) => t >= c.at)
-            .map((c) => c.ch)
-            .join("")}
-          {i === row ? (
-            <span
-              style={{
-                display: "inline-block",
-                width: 5,
-                height: MESSAGE.size * 0.82,
-                marginLeft: 8,
-                verticalAlign: "-0.1em",
-                backgroundColor: WHITE,
-                opacity: on ? 1 : 0,
-              }}
-            />
-          ) : null}
-        </div>
-      ))}
-    </div>
-  );
-};
-
 const SFX = {
   air: { file: "whoosh-short", v: 0.1 },
   hit: { file: "impact-bass-1", v: 0.065 },
@@ -737,9 +678,12 @@ const Sound: React.FC = () => {
       t,
     ]),
     ["click", 31.62],
-    ...TYPED.flat()
-      .filter((c, i) => i % 2 === 0 && c.ch !== " ")
-      .map((c): [keyof typeof SFX, number] => ["tap", c.at]),
+    ...TYPED.filter((c, i) => i % 2 === 0 && c.ch !== " ").map(
+      (c): [keyof typeof SFX, number] => ["tap", c.at],
+    ),
+    ["air", MESSAGE.phone],
+    ["air", SEND - 0.05],
+    ["click", DELIVERED],
     ...SOFT_CUTS.map((f): [keyof typeof SFX, number] => ["air", f / 30 - 0.2]),
     ...ITEMS.filter(
       (i) =>
@@ -801,7 +745,7 @@ export const Invite: React.FC = () => {
       {ITEMS.filter((i) => !i.behind).map((it) => (
         <Text key={it.text + it.at} it={it} />
       ))}
-      <Message />
+      <Sms />
       <div
         style={{
           position: "absolute",
