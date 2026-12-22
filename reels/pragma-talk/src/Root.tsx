@@ -17,6 +17,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="PragmaTalkV2" component={ReelV2} durationInFrames={2528} fps={30} width={1080} height={1920} />
     <Composition id="PragmaTalkV3" component={ReelV3} durationInFrames={2528} fps={30} width={1080} height={1920} />
     <Composition id="PragmaTalkV4" component={ReelV4} durationInFrames={2528} fps={30} width={1080} height={1920} />
-    <Composition id="PragmaTalkV4_720" component={ReelV4_720} durationInFrames={2528} fps={30} width={720} height={1280} />
+    <Composition id="PragmaTalkV4-720" component={ReelV4_720} durationInFrames={2528} fps={30} width={720} height={1280} />
   </>
 );
