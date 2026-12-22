@@ -427,7 +427,7 @@ const Stickers: React.FC = () => {
               position: "absolute",
               width: s.w,
               left: s.x - s.w / 2,
-              top: s.y - (s.w * 1050) / 1480 / 2,
+              top: s.y - s.w / 1.5 / 2,
               opacity: interpolate(k, [0, 0.1], [0, 1], clamp),
               transform: `translateX(${(out * 620 + (1 - land) * 460) * side}px) rotate(${rot}deg) scale(${scale})`,
             }}
