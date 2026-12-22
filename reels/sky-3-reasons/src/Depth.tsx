@@ -197,7 +197,7 @@ export const Text: React.FC<{it: Item}> = ({it}) => {
 // Начала разделов: переход через размытие и мягкий свет
 export const SOFT_CUTS = [150, 489, 744, 1002, 1233];
 
-export const Shot: React.FC<{s: (typeof SCENES)[number]; clean?: boolean}> = ({s, clean}) => {
+export const Shot: React.FC<{s: (typeof SCENES)[number]; clean?: boolean; mask?: boolean}> = ({s, clean, mask}) => {
   const local = useCurrentFrame();
   const len = s.to - s.f;
   const scale = interpolate(local, [0, len], s.push, {...clamp, easing: Easing.inOut(Easing.sin)});
@@ -208,13 +208,13 @@ export const Shot: React.FC<{s: (typeof SCENES)[number]; clean?: boolean}> = ({s
   const here = clean ? [] : ITEMS.filter((i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f);
   return (
     <AbsoluteFill style={{filter: blur > 0.2 ? `blur(${blur}px)` : undefined, scale: blur > 0.2 ? '1.04' : undefined}}>
-      <Video src={staticFile(s.clip ?? 'source_orig.mp4')} trimBefore={s.clip ? 0 : s.f} muted style={move} />
+      {mask ? null : <Video src={staticFile(s.clip ?? 'source_orig.mp4')} trimBefore={s.clip ? 0 : s.f} muted style={move} />}
       <Sequence from={-s.f} layout="none">
         {here.map((it) => (
           <Text key={it.text + it.at} it={it} />
         ))}
       </Sequence>
-      {s.fg && !clean ? <OffthreadVideo transparent src={staticFile(`fg_${s.fg}.webm`)} muted style={move} /> : null}
+      {s.fg && !clean ? <OffthreadVideo transparent src={staticFile(`fg_${s.fg}.webm`)} muted style={mask ? {...move, filter: 'brightness(0)'} : move} /> : null}
     </AbsoluteFill>
   );
 };
@@ -364,7 +364,10 @@ const Sound: React.FC = () => {
   );
 };
 
-export const Depth: React.FC = () => {
+// Слои для CapCut на iPad: video — всё без титров, big — крупные заголовки, small — мелкий текст.
+// Титры на чёрном фоне: в CapCut слою ставится режим «Экран», чёрное исчезает без потерь для белого текста.
+export type Layer = 'video' | 'big' | 'small';
+export const Depth: React.FC<{layer?: Layer}> = ({layer}) => {
   const [handle] = useState(() => delayRender('fonts'));
   const [ready, setReady] = useState(false);
   const frame = useCurrentFrame();
@@ -380,19 +383,23 @@ export const Depth: React.FC = () => {
     <AbsoluteFill lang="ru" style={{backgroundColor: '#000'}}>
       {SCENES.map((s) => (
         <Sequence key={s.f} from={s.f} durationInFrames={s.to - s.f} layout="none">
-          <Shot s={s} />
+          {layer === 'small' ? null : <Shot s={s} clean={layer === 'video'} mask={layer === 'big'} />}
         </Sequence>
       ))}
-      <Light f={0} power={0.5} />
-      {SOFT_CUTS.map((f) => (
-        <Light key={f} f={f} power={0.6} />
-      ))}
-      <Cards />
-      {ITEMS.filter((i) => !i.behind).map((it) => (
+      {layer === 'big' || layer === 'small' ? null : (
+        <>
+          <Light f={0} power={0.5} />
+          {SOFT_CUTS.map((f) => (
+            <Light key={f} f={f} power={0.6} />
+          ))}
+          <Cards />
+        </>
+      )}
+      {ITEMS.filter((i) => !i.behind && (!layer || layer === (i.kind === 'thin' || i.kind === 'bold' ? 'small' : 'big'))).map((it) => (
         <Text key={it.text + it.at} it={it} />
       ))}
-      <Chat />
-      <div
+      {layer === 'big' || layer === 'small' ? null : <Chat />}
+      {layer === 'big' || layer === 'video' ? null : <div
         style={{
           position: 'absolute', top: 240, left: 70, right: 70, display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontWeight: 500, fontSize: 24, letterSpacing: '0.04em',
           color: WHITE, opacity: interpolate(frame, [10, 22], [0, 1], clamp),
@@ -400,7 +407,7 @@ export const Depth: React.FC = () => {
       >
         <span>ЕКАТЕРИНБУРГ</span>
         <span>SKY INFINITY POOL</span>
-      </div>
+      </div>}
       <Audio src={staticFile('source.mp4')} />
       <Sound />
       {/* Музыка заказчицы: тихо под голосом, плавно входит и уходит */}
