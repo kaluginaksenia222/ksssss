@@ -51,7 +51,7 @@ export const ITEMS: Item[] = [
   {kind: 'thin', text: 'настоящий', at: 7.16, to: 8.4, x: 80, y: 385, size: 54, align: 'left'},
   {kind: 'big', text: 'ОТДЫХ', at: 7.6, to: 8.4, x: 540, y: 540, size: 205, behind: true},
   {kind: 'thin', text: 'не выезжая из', at: 8.48, to: 10.12, x: 80, y: 395, size: 50, align: 'left'},
-  {kind: 'big', text: 'ЕКАТЕРИНБУРГА', at: 9.15, to: 10.12, x: 540, y: 475, size: 103, behind: true},
+  {kind: 'big', text: 'ЕКАТЕРИНБУРГА', at: 9.15, to: 10.12, x: 540, y: 484, size: 103, behind: true},
   // бассейны
   {kind: 'thin', text: 'в нашем комплексе', at: 10.26, to: 13.7, x: 90, y: 420, size: 43, align: 'left'},
   {kind: 'big', text: '2', at: 11.3, to: 13.7, x: 175, y: 600, size: 287},
@@ -59,9 +59,9 @@ export const ITEMS: Item[] = [
   {kind: 'beam', text: 'БАССЕЙНА', at: 12.1, to: 13.7, x: 305, y: 635, size: 90, align: 'left'},
   {kind: 'thin', text: 'под открытым небом', at: 12.68, to: 13.7, x: 312, y: 725, size: 43, align: 'left'},
   {kind: 'thin', text: 'тёплая', at: 13.8, to: 14.62, x: 540, y: 560, size: 65},
-  {kind: 'beam', text: 'ВОДА', at: 14.05, to: 14.62, x: 540, y: 670, size: 148},
+  {kind: 'beam', text: 'ВОДА', at: 14.05, to: 14.62, x: 540, y: 682, size: 148},
   {kind: 'thin', text: 'и невероятный', at: 14.72, to: 16.25, x: 90, y: 450, size: 54, align: 'left'},
-  {kind: 'big', text: 'ВИД', at: 15.1, to: 16.25, x: 362, y: 610, size: 235},
+  {kind: 'big', text: 'ВИД', at: 15.1, to: 16.25, x: 265, y: 610, size: 235},
   {kind: 'thin', text: 'на город', at: 15.42, to: 16.25, x: 90, y: 770, size: 54, align: 'left'},
   // 02
   {kind: 'big', text: '2', at: 16.5, to: 17.42, x: 345, y: 610, size: 296, behind: true},
@@ -77,9 +77,9 @@ export const ITEMS: Item[] = [
   {kind: 'thin', text: 'отдельную', at: 23.16, to: 24.75, x: 540, y: 550, size: 54},
   {kind: 'beam', text: 'VIP-КОМНАТУ', at: 23.75, to: 24.75, x: 540, y: 655, size: 108},
   // 55 этаж, бар
-  {kind: 'thin', text: 'на', at: 25.0, to: 26.3, x: 255, y: 582, size: 62, align: 'right'},
+  {kind: 'thin', text: 'на', at: 25.0, to: 26.3, x: 290, y: 582, size: 62, align: 'right'},
   {kind: 'big', text: '55', at: 25.05, to: 26.3, x: 385, y: 560, size: 170},
-  {kind: 'thin', text: 'этаже', at: 25.8, to: 26.3, x: 515, y: 582, size: 62, align: 'left'},
+  {kind: 'thin', text: 'этаже', at: 25.8, to: 26.3, x: 480, y: 582, size: 62, align: 'left'},
   {kind: 'thin', text: 'есть', at: 26.3, to: 27.9, x: 85, y: 552, size: 58, align: 'left'},
   {kind: 'beam', text: 'БАР', at: 26.5, to: 27.9, x: 228, y: 530, size: 150, align: 'left'},
   {kind: 'thin', text: 'где вы можете', at: 27.2, to: 27.9, x: 612, y: 552, size: 50, align: 'left'},
@@ -87,10 +87,10 @@ export const ITEMS: Item[] = [
   {kind: 'beam', text: 'ПЕРЕКУСИТЬ', at: 28.4, to: 29.28, x: 540, y: 700, size: 115},
   // парения
   {kind: 'thin', text: 'а для особого', at: 29.4, to: 31.2, x: 80, y: 560, size: 50, align: 'left'},
-  {kind: 'big', text: 'РАССЛАБЛЕНИЯ', at: 30.0, to: 31.2, x: 540, y: 640, size: 110, behind: true},
+  {kind: 'big', text: 'РАССЛАБЛЕНИЯ', at: 30.0, to: 31.2, x: 540, y: 650, size: 110, behind: true},
   {kind: 'thin', text: 'можно выбрать', at: 31.25, to: 33.35, x: 80, y: 465, size: 47, align: 'left'},
   {kind: 'thin', text: 'индивидуальные', at: 31.84, to: 33.35, x: 80, y: 532, size: 54, align: 'left'},
-  {kind: 'big', text: 'ПАРЕНИЯ', at: 32.35, to: 33.35, x: 540, y: 645, size: 171, behind: true},
+  {kind: 'big', text: 'ПАРЕНИЯ', at: 32.35, to: 33.35, x: 540, y: 655, size: 171, behind: true},
   // 03
   {kind: 'big', text: '3', at: 33.44, to: 35.0, x: 335, y: 690, size: 296, behind: true},
   {kind: 'thin', text: 'нашим гостям', at: 34.06, to: 35.0, x: 80, y: 480, size: 50, align: 'left'},
@@ -104,7 +104,7 @@ export const ITEMS: Item[] = [
   {kind: 'thin', text: 'уже входит в', at: 39.3, to: 41.05, x: 80, y: 480, size: 50, align: 'left'},
   {kind: 'beam', text: 'СТОИМОСТЬ', at: 39.85, to: 41.05, x: 540, y: 575, size: 141, behind: true},
   // финал
-  {kind: 'big', text: 'ОТПРАВЬТЕ', at: 41.15, to: 43.75, x: 540, y: 655, size: 143, behind: true},
+  {kind: 'big', text: 'ОТПРАВЬТЕ', at: 41.15, to: 43.75, x: 540, y: 664, size: 143, behind: true},
   {kind: 'thin', text: 'это видео тому', at: 41.75, to: 43.75, x: 80, y: 480, size: 50, align: 'left'},
   {kind: 'thin', text: 'кто всё ещё спрашивает', at: 42.68, to: 43.75, x: 80, y: 548, size: 50, align: 'left'},
   {kind: 'big', text: 'НОВЫЙ ГОД', at: 44.45, to: 45.35, x: 540, y: 655, size: 143, behind: true},

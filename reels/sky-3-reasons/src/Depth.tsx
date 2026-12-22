@@ -26,27 +26,33 @@ const WHITE = '#FFFFFF';
 const SHADOW = 'drop-shadow(0 2px 3px rgba(0,0,0,0.45)) drop-shadow(0 0 16px rgba(0,0,0,0.4))';
 const END = 1424;
 
-const fonts = Promise.all(
-  (['400', '500', '900'] as const).flatMap((weight) => [
+const fonts = Promise.all([
+  // крупные заголовки — узкий шрифт, как в ролике sky-gift
+  loadFont({family: 'SofiaCyr', url: staticFile('fonts/sofia-sans-extra-condensed-cyrillic-700-normal.woff2'), weight: '700'}),
+  loadFont({family: 'SofiaLat', url: staticFile('fonts/sofia-sans-extra-condensed-latin-700-normal.woff2'), weight: '700'}),
+  ...(['400', '500', '900'] as const).flatMap((weight) => [
     loadFont({family: 'MontCyr', url: staticFile(`fonts/montserrat-cyrillic-${weight}-normal.woff2`), weight}),
     loadFont({family: 'MontLat', url: staticFile(`fonts/montserrat-latin-${weight}-normal.woff2`), weight}),
   ]),
-);
+]);
 const FONT = 'MontLat, MontCyr, sans-serif';
-const WEIGHT = {hook: 900, big: 900, beam: 900, bold: 500, thin: 400} as const;
+const TITLE = 'SofiaLat, SofiaCyr, sans-serif';
+const TITLE_K = 1.15; // узкие буквы — чуть выше, чтобы заголовок держал вес
+const WEIGHT = {hook: 700, big: 700, beam: 700, bold: 500, thin: 400} as const;
 
 // Слово не выходит за безопасную зону (x 55–1025); с обводкой — уже, чтобы петля легла вокруг
 const fitCache: Record<string, number> = {};
 const fit = (it: Item): number => {
   if (it.kind === 'thin' || it.kind === 'bold') return it.size;
   const key = it.text + it.at;
+  const size = it.size * TITLE_K;
   if (!fitCache[key]) {
     const ctx = document.createElement('canvas').getContext('2d')!;
-    ctx.font = `900 200px ${FONT}`;
+    ctx.font = `700 200px ${TITLE}`;
     const n = it.text.length;
-    const w = ([...it.text].reduce((a, c) => a + ctx.measureText(c).width, 0) / 200 - 0.03 * n) * it.size + (it.gap ?? 0) * (n - 1);
+    const w = ([...it.text].reduce((a, c) => a + ctx.measureText(c).width, 0) / 200 + 0.01 * n) * size + (it.gap ?? 0) * (n - 1);
     const max = it.align === 'left' ? 1010 - it.x : it.oval ? 730 : 830;
-    fitCache[key] = it.size * Math.min(1, max / w);
+    fitCache[key] = size * Math.min(1, max / w);
   }
   return fitCache[key];
 };
@@ -58,11 +64,11 @@ const place = (it: Item): React.CSSProperties => ({
   right: it.align === 'right' ? 1080 - it.x : undefined,
   translate: it.align ? '0 -50%' : '-50% -50%',
   whiteSpace: 'pre',
-  fontFamily: FONT,
+  fontFamily: it.kind === 'thin' || it.kind === 'bold' ? FONT : TITLE,
   fontWeight: WEIGHT[it.kind],
   fontSize: fit(it),
   lineHeight: 1,
-  letterSpacing: it.kind !== 'thin' && it.kind !== 'bold' ? '-0.03em' : '-0.02em',
+  letterSpacing: it.kind !== 'thin' && it.kind !== 'bold' ? '0.01em' : '-0.02em',
   color: WHITE,
 });
 
@@ -73,7 +79,7 @@ const HOOK_WORD = 0.5;
 // Обводка от руки: незамкнутая петля рисуется вокруг слова
 const Oval: React.FC<{it: Item; t: number}> = ({it, t}) => {
   const p = interpolate(t, [0.3, 0.85], [0, 1], {...clamp, easing: Easing.inOut(Easing.cubic)});
-  const h = fit(it) * 1.75;
+  const h = fit(it) * 1.45;
   return (
     <svg
       viewBox="0 0 1000 300"
@@ -218,7 +224,7 @@ const Shot: React.FC<{s: (typeof SCENES)[number]}> = ({s}) => {
   const here = ITEMS.filter((i) => i.behind && i.at * 30 < s.to && i.to * 30 > s.f);
   return (
     <AbsoluteFill style={{filter: blur > 0.2 ? `blur(${blur}px)` : undefined, scale: blur > 0.2 ? '1.04' : undefined}}>
-      <Video src={staticFile('source.mp4')} trimBefore={s.f} muted style={move} />
+      <Video src={staticFile('source_orig.mp4')} trimBefore={s.f} muted style={move} />
       <AbsoluteFill
         style={{
           opacity: dim,
@@ -394,7 +400,7 @@ export const Depth: React.FC = () => {
   }, [ready, handle]);
   if (!ready) return null;
   return (
-    <AbsoluteFill style={{backgroundColor: '#000'}}>
+    <AbsoluteFill lang="ru" style={{backgroundColor: '#000'}}>
       {SCENES.map((s) => (
         <Sequence key={s.f} from={s.f} durationInFrames={s.to - s.f} layout="none">
           <Shot s={s} />
