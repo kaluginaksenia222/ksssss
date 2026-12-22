@@ -1,10 +1,15 @@
 # Слова из расшифровки → src/transcript.ts (субтитры сбоку от лица: страница до 3 слов / ~17 знаков, 2 строки).
-# python3 -I scripts/pages.py scripts/transcript.json > src/transcript.ts
+# python3 -I scripts/pages.py scripts/transcript_cut.json > src/transcript.ts
+# python3 -I scripts/pages.py scripts/transcript_v5.json v5 > src/transcript_v5.ts
 import json, re, sys
 d = json.load(open(sys.argv[1]))
 fix = {'ярился': 'рилс', 'капучину': 'капучино', 'покорн': 'попкорн', 'риску': 'ириску', 'доберусь': 'беру', 'срочно': 'Срочный', 'быстро': 'быстрый'}
 drop = {(0.46, 'и')}  # «срочно и быстро» — на самом деле «срочный, быстрый рилс»
 by_time = {42.78: 'всегда', 9.54: 'от', 9.88: 'Тимати'}  # «все доберусь» → «всегда беру»; «сеть кафе Энтимати» → «сеть от Тимати»
+if len(sys.argv) > 2 and sys.argv[2] == 'v5':  # второй исходник заказчика (49 с, уже подрезан ею)
+    fix['паккорн'] = 'попкорн'
+    drop = {(0.40, 'и')}
+    by_time = {40.14: 'всегда', 40.64: 'с ванилью', 8.88: 'от', 9.18: 'Тимати', 18.22: 'от Тимати'}
 words = []
 for s in d['segments']:
     if s['text'].strip().isupper():  # «СПОКОЙНАЯ МЕЛОДИЯ» — не речь
