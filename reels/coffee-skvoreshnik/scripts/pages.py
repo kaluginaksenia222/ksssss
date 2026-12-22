@@ -8,8 +8,9 @@ drop = {(0.46, 'и')}  # «срочно и быстро» — на самом д
 by_time = {42.78: 'всегда', 9.54: 'от', 9.88: 'Тимати'}  # «все доберусь» → «всегда беру»; «сеть кафе Энтимати» → «сеть от Тимати»
 if len(sys.argv) > 2 and sys.argv[2] == 'v5':  # второй исходник заказчика (49 с, уже подрезан ею)
     fix['паккорн'] = 'попкорн'
-    drop = {(0.40, 'и')}
-    by_time = {40.14: 'всегда', 40.64: 'с ванилью', 8.88: 'от', 9.18: 'Тимати', 18.22: 'от Тимати'}
+    drop = {(0.40, 'и'), (18.22, 'Энтимати')}  # «поехала в кофейню в Скворешник»
+    by_time = {40.14: 'всегда', 40.64: 'с ванилью', 8.88: 'от', 9.18: 'Тимати', 17.84: 'кофейню'}
+break_before = {18.36} if len(sys.argv) > 2 and sys.argv[2] == 'v5' else set()
 words = []
 for s in d['segments']:
     if s['text'].strip().isupper():  # «СПОКОЙНАЯ МЕЛОДИЯ» — не речь
@@ -29,7 +30,7 @@ for i, w in enumerate(words):
     nxt = words[i + 1] if i + 1 < len(words) else None
     gap = (nxt['s'] - w['e']) if nxt else 9
     chars = sum(len(x['t']) + 1 for x in cur)
-    if (w['br'] and (chars >= 12 or not w['t'][-1:].isalpha() or w['br'] == 2)) or gap > 0.35 or len(cur) >= 3 or chars > 17 or not nxt:
+    if (nxt and nxt['s'] in break_before) or (w['br'] and (chars >= 12 or not w['t'][-1:].isalpha() or w['br'] == 2)) or gap > 0.35 or len(cur) >= 3 or chars > 17 or not nxt:
         pages.append(cur); cur = []
 out = []
 L = lambda ws: len(' '.join(w['t'] for w in ws))
