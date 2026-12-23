@@ -35,6 +35,7 @@ const T = {
   punch: [12.74, 13.95], // «жизненно необходимы»
   hack: [15.8, 16.62], // «лайфхаком»
   white: [16.62, 40.45], // инструкция на белом фоне
+  white2: [42.9, 99], // конец — её записи экрана (оплата ChatGPT Plus, сайт CODS) вместо крупного лица
   balance: [40.5, 42.9], // «деньги появились на балансе»
   apps3: [45.55, 47.5], // «ChatGPT, CapCut, iCloud»
   save: [47.5, 50.85], // «сохраняйте это видео»
@@ -157,7 +158,6 @@ const CAPTION_OFF: [number, number][] = [
   [2.15, 5.9], // «зарубежными сервисами … с российской карты» — словами на кадре
   [7.5, 9.4], // «дизайнер, SMM, маркетолог» — словами в рамке REC
   [15.8, 16.95], // «лайфхаком» — словом и переход
-  [47.5, 49.25], // «сохраняйте … чтобы не искать» — словами
   [50.88, 60], // «ссылка на сайт в описании» — плашкой
   [45.55, 47.45], // «ChatGPT, CapCut, iCloud» — иконками
 ];
@@ -255,6 +255,11 @@ const SCREENS: {src: string; a: number; b: number; keys: Key[]}[] = [
     src: 'screen3.mp4', a: 35.72, b: T.white[1],
     keys: [[35.72, 0], [37.9, 1.4], [37.95, 3.2], [39.3, 5.0], [39.35, 10.0], [39.9, 11.0], [39.95, 12.2], [40.45, 13.6]],
   },
+  // конец: «подписки оплачиваются прямо с него» — покупка ChatGPT Plus; «ChatGPT…» — экран приветствия Plus
+  // (дальше в записи видна почта и телефон — не берём); «сохраняйте … ссылка на сайт» — каталог CODS
+  {src: 'end2_blur.mp4', a: T.white2[0], b: 45.2, keys: [[42.9, 6.2], [45.2, 10.9]]},
+  {src: 'end3.mp4', a: 45.2, b: 47.54, keys: [[45.2, 0], [47.54, 4.6]]},
+  {src: 'end1.mp4', a: 47.54, b: 99, keys: [[47.54, 0], [52.4, 8.9]]},
 ];
 const mapKeys = (t: number, keys: Key[]) => {
   for (let i = 0; i < keys.length - 1; i++) {
@@ -265,9 +270,9 @@ const mapKeys = (t: number, keys: Key[]) => {
   return keys[keys.length - 1][1];
 };
 const PHONE = {x: 470, y: 380, w: 530, h: 1130, bezel: 14};
-const Phone: React.FC<{t: number; frame: number}> = ({t, frame}) => {
-  const enter = ramp(t, T.white[0] - 0.05, T.white[0] + 0.5, out);
-  const leave = ramp(t, T.white[1] - 0.3, T.white[1], Easing.in(Easing.cubic));
+const Phone: React.FC<{t: number; frame: number; range: number[]}> = ({t, frame, range}) => {
+  const enter = ramp(t, range[0] - 0.05, range[0] + 0.5, out);
+  const leave = range[1] < END ? ramp(t, range[1] - 0.3, range[1], Easing.in(Easing.cubic)) : 0;
   const y = (1 - enter) * 1500 + leave * 1500;
   const r = (1 - enter) * 8 - leave * 6;
   const sw = PHONE.w - PHONE.bezel * 2;
@@ -300,10 +305,13 @@ const Phone: React.FC<{t: number; frame: number}> = ({t, frame}) => {
   );
 };
 const STEPS: {n: string; w: string; a: number; b: number; color: string}[] = [
-  {n: '01', w: 'настройки\niPhone', a: 16.82, b: 23.62, color: C.blue},
-  {n: '02', w: 'сайт\nCODS', a: 23.62, b: 31.4, color: C.pink},
-  {n: '03', w: 'почта\nи СБП', a: 31.4, b: 35.72, color: C.mint},
-  {n: '04', w: 'App Store', a: 35.72, b: T.white[1], color: C.lilac},
+  {n: 'шаг 01', w: 'настройки\niPhone', a: 16.82, b: 23.62, color: C.blue},
+  {n: 'шаг 02', w: 'сайт\nCODS', a: 23.62, b: 31.4, color: C.pink},
+  {n: 'шаг 03', w: 'почта\nи СБП', a: 31.4, b: 35.72, color: C.mint},
+  {n: 'шаг 04', w: 'App Store', a: 35.72, b: T.white[1], color: C.lilac},
+  {n: 'готово', w: 'оплата\nс баланса', a: 42.98, b: 45.2, color: C.mint},
+  {n: 'подписка', w: 'ChatGPT\nPlus', a: 45.2, b: 47.54, color: C.blue},
+  {n: 'сохраняй', w: 'сайт\nCODS', a: 47.54, b: 99, color: C.butter},
 ];
 const StepLabel: React.FC<{t: number}> = ({t}) => {
   const s = STEPS.find((x) => t >= x.a && t < x.b);
@@ -313,7 +321,7 @@ const StepLabel: React.FC<{t: number}> = ({t}) => {
   return (
     <div style={{position: 'absolute', left: 74, top: 420, opacity: Math.min(1, p * 2) * (1 - g), transform: `translateX(${(1 - p) * -40}px)`}}>
       <div style={{display: 'inline-block', padding: '8px 18px', borderRadius: 999, background: s.color, fontFamily: F.body, fontWeight: 500, fontSize: 30, color: C.ink, letterSpacing: '-0.03em'}}>
-        шаг {s.n}
+        {s.n}
       </div>
       <div style={{marginTop: 22, fontFamily: F.caps, fontWeight: 600, fontSize: 68, lineHeight: 1.0, color: C.ink, letterSpacing: '-0.01em', whiteSpace: 'pre', textTransform: 'uppercase'}}>{s.w}</div>
     </div>
@@ -381,6 +389,32 @@ const Apps3: React.FC<{t: number}> = ({t}) => {
     </>
   );
 };
+// конец на белом: иконки в левой колонке на «ChatGPT, CapCut, iCloud»
+const AppsWhite: React.FC<{t: number}> = ({t}) => {
+  if (!inside(t, [45.55, 47.5])) return null;
+  const g = ramp(t, 47.2, 47.5);
+  return (
+    <div style={{position: 'absolute', left: 74, top: 1140, display: 'flex', gap: 16, opacity: 1 - g}}>
+      {APPS3.map(({app, at, r}) => {
+        if (t < at) return null;
+        const p = pop(t, at, 0.34);
+        return <AppIcon key={app} app={app} size={110} style={{transform: `rotate(${r}deg) scale(${p})`, filter: 'drop-shadow(0 12px 20px rgba(30,27,26,0.25))'}} />;
+      })}
+    </div>
+  );
+};
+const LinkWhite: React.FC<{t: number}> = ({t}) => {
+  if (t < 50.9) return null;
+  const p = pop(t, 50.92, 0.38);
+  return (
+    <div style={{position: 'absolute', left: 74, top: 1140, opacity: Math.min(1, p * 2), transform: `translateY(${(1 - p) * 40}px)`}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 14, padding: '16px 26px', borderRadius: 26, background: C.lilac, fontFamily: F.body, fontWeight: 500, fontSize: 36, lineHeight: 1.08, color: C.ink, letterSpacing: '-0.04em', boxShadow: '0 14px 30px rgba(30,27,26,0.14)'}}>
+        <span>ссылка на CODS<br />в описании</span>
+        <svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6" stroke={C.ink} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </div>
+    </div>
+  );
+};
 const LinkPill: React.FC<{t: number}> = ({t}) => {
   if (t < 50.9) return null;
   const p = pop(t, 50.92, 0.38);
@@ -420,8 +454,9 @@ const SFX: [number, string, number][] = [
   [23.62, 'mouse_click', 0.3], [28.84, 'mouse_click', 0.3], [31.4, 'mouse_click', 0.3], [35.72, 'mouse_click', 0.3],
   [40.3, 'whoosh', 0.32],
   [41.64, 'mouse_click', 0.3],
+  [42.75, 'whoosh', 0.32],
+  [42.98, 'mouse_click', 0.3], [45.2, 'mouse_click', 0.3], [47.54, 'mouse_click', 0.3],
   [45.6, 'pop', 0.22], [46.42, 'pop', 0.22], [46.98, 'pop', 0.22],
-  [47.54, 'whoosh', 0.2],
   [50.92, 'mouse_click', 0.3],
 ];
 
@@ -436,7 +471,8 @@ export const Reel: React.FC = () => {
   // видео-слой: акцент-зум, уход вверх на белый фон и возврат сверху
   const wIn = ramp(t, T.white[0] - 0.22, T.white[0] + 0.2, Easing.in(Easing.cubic));
   const wOut = 1 - ramp(t, T.white[1] - 0.05, T.white[1] + 0.4, out);
-  const away = t < 28 ? wIn : wOut;
+  const wIn2 = ramp(t, T.white2[0] - 0.22, T.white2[0] + 0.2, Easing.in(Easing.cubic));
+  const away = t < 28 ? wIn : t < 42 ? wOut : wIn2;
   const onWhite = away > 0.98;
   let scale = 1 + 0.07 * win(t, T.punch[0], T.punch[1], 0.14) + 0.05 * win(t, T.hack[0], T.hack[1], 0.12);
   scale *= 1 - 0.08 * away;
@@ -491,18 +527,22 @@ export const Reel: React.FC = () => {
       <IconBurst t={t} />
 
       {/* белый фон: айфон и шаги */}
-      {t >= T.white[0] - 0.1 && t < T.white[1] + 0.05 && (
-        <>
-          <StepLabel t={t} />
-          <Warn t={t} />
-          <div style={{position: 'absolute', left: 76, top: 830, opacity: 1 - ramp(t, T.white[1] - 0.3, T.white[1])}}>
-            <Captions t={t} color={C.ink} size={42} dark width={370} />
-          </div>
-          <Phone t={t} frame={frame} />
-        </>
+      {[T.white, T.white2].map((rg) =>
+        t >= rg[0] - 0.1 && t < rg[1] + 0.05 ? (
+          <React.Fragment key={rg[0]}>
+            <StepLabel t={t} />
+            <Warn t={t} />
+            <AppsWhite t={t} />
+            <LinkWhite t={t} />
+            <div style={{position: 'absolute', left: 76, top: 830, opacity: ramp(t, rg[0] + 0.05, rg[0] + 0.2) * (rg[1] < END ? 1 - ramp(t, rg[1] - 0.3, rg[1]) : 1)}}>
+              <Captions t={t} color={C.ink} size={42} dark width={370} />
+            </div>
+            <Phone t={t} frame={frame} range={rg} />
+          </React.Fragment>
+        ) : null,
       )}
 
-      <TopBar t={t} dark={inside(t, [T.white[0] - 0.05, T.white[1] + 0.15])} />
+      <TopBar t={t} dark={inside(t, [T.white[0] - 0.05, T.white[1] + 0.15]) || t >= T.white2[0] - 0.05} />
 
       <Audio src={staticFile('voice.wav')} />
       <Audio src={staticFile('music/calm_pad.wav')} loop volume={(f) => 0.12 * interpolate(f, [0, 20, 1530, 1568], [0, 1, 1, 0], clamp)} />

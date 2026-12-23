@@ -1,7 +1,8 @@
 # Блюр почты заказчика в записи экрана: поиск шаблона по кадрам (страница скроллится), размытие найденной области.
-# python3 scripts/blur_email.py public/screen1.mp4 public/screen1_blur.mp4
+# python3 scripts/blur_email.py public/screen1.mp4 public/screen1_blur.mp4 [t:x0,y0,x1,y1 ...]
 import sys, cv2, numpy as np
 src, dst = sys.argv[1:3]
+specs = sys.argv[3:] or ['2.0:146,374,446,402', '6.5:214,222,548,250']
 cap = cv2.VideoCapture(src)
 fps = cap.get(cv2.CAP_PROP_FPS)
 frames = []
@@ -13,7 +14,7 @@ H, W = frames[0].shape[:2]
 def grab(t, box):
     x0, y0, x1, y1 = box
     return cv2.cvtColor(frames[int(t * fps)][y0:y1, x0:x1], cv2.COLOR_BGR2GRAY)
-tpls = [grab(2.0, (146, 374, 446, 402)), grab(6.5, (214, 222, 548, 250))]
+tpls = [grab(float(a), tuple(int(v) for v in b.split(','))) for a, b in (x.split(':') for x in specs)]
 hits = {}
 for i, f in enumerate(frames):
     g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
