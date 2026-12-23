@@ -244,7 +244,7 @@ const AppRow: React.FC<{t: number}> = ({t}) => {
 type Key = [number, number];
 const SCREENS: {src: string; a: number; b: number; keys: Key[]}[] = [
   {
-    src: 'screen1.mp4', a: T.white[0], b: 23.62,
+    src: 'screen1_blur.mp4', a: T.white[0], b: 23.62,
     keys: [[16.62, 0], [18.3, 0.9], [19.3, 1.3], [20.4, 2.4], [21.4, 4.1], [21.45, 5.7], [22.5, 8.6], [22.55, 11.7], [23.1, 14.6], [23.62, 16.3]],
   },
   {
