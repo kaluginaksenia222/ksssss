@@ -443,8 +443,9 @@ export const Reel: React.FC = () => {
   const vy = (t < 28 ? -1 : -1) * away * 1900;
 
   // с 42,9 с другой дубль — лицо крупно: субтитры выше, на волосах слева
-  const capLeft = 76;
-  const capTop = t >= 42.9 ? 720 : t >= 40.5 ? 1130 : 1080;
+  // у самого лица, на уровне подбородка (просьба заказчика)
+  const capLeft = t >= 42.9 ? 70 : 140;
+  const capTop = t >= 42.9 ? 1250 : t >= 40.5 ? 1190 : 1170;
 
   return (
     <AbsoluteFill style={{background: C.paper, overflow: 'hidden'}}>
