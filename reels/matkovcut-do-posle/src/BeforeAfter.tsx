@@ -12,7 +12,6 @@ import type { CSSProperties, ReactNode } from "react";
 
 // Ролик «До / После» для @matkovcut: два видео идут одновременно.
 const NICK = "matkovcut";
-const PRICE = "от 1000";
 const INK = "#6e070c";
 const PAPER = "#ffffff";
 
@@ -138,7 +137,17 @@ const Line = ({
   );
 };
 
-export const BeforeAfter = () => {
+export type BeforeAfterProps = {
+  before: string;
+  after: string;
+  price: string;
+};
+
+export const BeforeAfter = ({
+  before,
+  after: afterSrc,
+  price,
+}: BeforeAfterProps) => {
   const after = useIn(14, 26);
   return (
     <AbsoluteFill
@@ -165,14 +174,14 @@ export const BeforeAfter = () => {
       </div>
 
       <Card
-        src="do.mp4"
+        src={before}
         box={{ left: 80, top: 690, width: 340, height: 604 }}
         angle={14}
         p={1}
         from={0}
       />
       <Card
-        src="posle.mp4"
+        src={afterSrc}
         box={{ left: 450, top: 530, width: 530, height: 942 }}
         angle={-14}
         p={after}
@@ -194,7 +203,7 @@ export const BeforeAfter = () => {
         at={45}
         style={{ fontFamily: "Great Vibes", fontSize: 110, lineHeight: 1 }}
       >
-        {PRICE}
+        {price}
         <span style={{ fontFamily: "Mulish", fontSize: 60, marginLeft: 18 }}>
           ₽
         </span>
@@ -202,7 +211,7 @@ export const BeforeAfter = () => {
       <Line top={1705} at={52}>
         Для заказа напишите РИЛС
       </Line>
-      <Audio src={staticFile("posle.mp4")} />
+      <Audio src={staticFile(afterSrc)} />
     </AbsoluteFill>
   );
 };
