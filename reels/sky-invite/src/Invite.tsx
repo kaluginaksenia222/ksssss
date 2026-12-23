@@ -650,8 +650,8 @@ const SFX = {
   key: { file: "key-press", v: 0.16 },
   tap: { file: "key-press", v: 0.11 }, // печать сообщения
 };
-const MUSIC = 0.14;
-const MUSIC_FROM = 16; // кадры: пауза в начале трека
+const MUSIC = 0.174; // под речью громкость та же, что у прежней музыки
+const MUSIC_END = 0.27; // речь кончилась, вступает припев
 const Sound: React.FC = () => {
   const cut = (at: number) =>
     SOFT_CUTS.some((f) => Math.abs(f / 30 - at) < 0.5);
@@ -768,10 +768,14 @@ export const Invite: React.FC = () => {
       <Audio src={staticFile("voice-clean.m4a")} />
       <Sound />
       <Audio
-        src={staticFile("bg.m4a")}
-        trimBefore={MUSIC_FROM}
+        src={staticFile("bg-v10.m4a")}
         volume={(f) =>
-          MUSIC * interpolate(f, [0, 8, END - 30, END - 1], [0, 1, 1, 0], clamp)
+          interpolate(
+            f,
+            [0, 4, 1206, 1218, END - 30, END - 1],
+            [0, MUSIC, MUSIC, MUSIC_END, MUSIC_END, 0],
+            clamp,
+          )
         }
       />
     </AbsoluteFill>
