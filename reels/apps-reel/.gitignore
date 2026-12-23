@@ -1,4 +1,7 @@
-src_in/
 node_modules/
 out/
 renders/
+src_in/
+public/*.mp4
+public/*.wav
+public/apps/
