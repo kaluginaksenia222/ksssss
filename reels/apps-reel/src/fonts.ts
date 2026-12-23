@@ -1,10 +1,27 @@
 import {loadFont} from '@remotion/fonts';
 import {staticFile} from 'remotion';
 
-// Шрифт заказчика — Stolzl (один файл, жирное начертание). Всё оформление ролика — им.
-export const fontsLoaded = loadFont({family: 'Stolzl', url: staticFile('fonts/stolzl.ttf'), weight: '400'});
+// Шрифты заказчика — как в её видео Прагмы: Oswald (капс), Inter (субтитры, подписи), Great Vibes (рукописный).
+const files: {family: string; file: string; weight: string}[] = [
+  {family: 'OswaldCyr', file: 'oswald-cyrillic-600-normal.woff2', weight: '600'},
+  {family: 'OswaldLat', file: 'oswald-latin-600-normal.woff2', weight: '600'},
+  {family: 'InterCyr', file: 'inter-cyrillic-400-normal.woff2', weight: '400'},
+  {family: 'InterLat', file: 'inter-latin-400-normal.woff2', weight: '400'},
+  {family: 'InterCyr', file: 'inter-cyrillic-500-normal.woff2', weight: '500'},
+  {family: 'InterLat', file: 'inter-latin-500-normal.woff2', weight: '500'},
+  {family: 'GreatVibesCyr', file: 'great-vibes-cyrillic-400-normal.woff2', weight: '400'},
+  {family: 'GreatVibesLat', file: 'great-vibes-latin-400-normal.woff2', weight: '400'},
+];
 
-export const F = {s: 'Stolzl, sans-serif'};
+export const fontsLoaded = Promise.all(
+  files.map(({family, file, weight}) => loadFont({family, url: staticFile(`fonts/${file}`), weight})),
+);
+
+export const F = {
+  caps: 'OswaldCyr, OswaldLat, sans-serif',
+  body: 'InterCyr, InterLat, sans-serif',
+  script: 'GreatVibesCyr, GreatVibesLat, cursive',
+};
 
 // пастель из присланного примера
 export const C = {

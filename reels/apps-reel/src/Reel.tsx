@@ -17,7 +17,7 @@ import {PAGES} from './transcript';
 
 // Разговорный рилс «зарубежные подписки с российской карты».
 // Стиль заказчика «Говорящая голова с приёмами» (.claude/skills/talking-head-tricks/) + анимации из присланного примера:
-// пастельные слова разного размера, рамка камеры REC. Шрифт — её Stolzl.
+// пастельные слова разного размера, рамка камеры REC. Шрифты — её, как в видео Прагмы: Oswald, Inter, Great Vibes.
 // Иконки приложений вылетают из ладони на жесте (1,8 с). Инструкция — на белом фоне в айфоне с её записями экрана.
 // Время — секунды склеенного ролика (scripts/cut.py, scripts/transcript_cut.json).
 
@@ -123,7 +123,7 @@ const letters = (txt: string, t: number, at: number, step = 0.028) =>
       </span>
     );
   });
-type WordT = {w: string; at: number; size: number; color: string; dx?: number};
+type WordT = {w: string; at: number; size: number; color: string; dx?: number; font?: 'caps' | 'body' | 'script'};
 const WordStack: React.FC<{t: number; a: number; b: number; words: WordT[]; left?: number; top: number; align?: 'left' | 'center'}> = ({
   t, a, b, words, left = 0, top, align = 'center',
 }) => {
@@ -136,11 +136,12 @@ const WordStack: React.FC<{t: number; a: number; b: number; words: WordT[]; left
         textAlign: align, filter: `blur(${g * 10}px)`, opacity: 1 - g, transform: `translateY(${-g * 30}px)`,
       }}
     >
-      {words.map(({w, at, size, color, dx = 0}) => (
+      {words.map(({w, at, size, color, dx = 0, font = 'body'}) => (
         <div
           key={w}
           style={{
-            fontFamily: F.s, fontSize: size, lineHeight: 0.98, letterSpacing: '-0.045em', color,
+            fontFamily: F[font], fontWeight: font === 'caps' ? 600 : 400, fontSize: size, lineHeight: font === 'script' ? 1.1 : 0.98,
+            letterSpacing: font === 'body' ? '-0.045em' : font === 'caps' ? '-0.01em' : 0, color,
             textShadow: '0 4px 24px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.35)', transform: `translateX(${dx}px)`, whiteSpace: 'nowrap',
           }}
         >
@@ -162,7 +163,7 @@ const CAPTION_OFF: [number, number][] = [
 ];
 const findPage = (t: number) =>
   PAGES.find((p, i) => t >= p.s - 0.05 && t < (PAGES[i + 1]?.s ?? p.e + 0.6) - 0.05 && t < p.e + 0.9);
-const Captions: React.FC<{t: number; color?: string; size?: number; dark?: boolean; width?: number}> = ({t, color = C.white, size = 40, dark, width}) => {
+const Captions: React.FC<{t: number; color?: string; size?: number; dark?: boolean; width?: number}> = ({t, color = C.white, size = 44, dark, width}) => {
   if (CAPTION_OFF.some(([a, b]) => t >= a && t < b)) return null;
   const page = findPage(t);
   if (!page) return null;
@@ -170,7 +171,7 @@ const Captions: React.FC<{t: number; color?: string; size?: number; dark?: boole
   return (
     <div
       style={{
-        fontFamily: F.s, fontSize: size, lineHeight: 1.04, letterSpacing: '-0.05em', color,
+        fontFamily: F.body, fontWeight: 400, fontSize: size, lineHeight: 1.04, letterSpacing: '-0.045em', color,
         textShadow: dark ? 'none' : shadow, opacity: k, transform: `translateY(${(1 - k) * 8}px)`, whiteSpace: width ? 'normal' : 'nowrap', width,
       }}
     >
@@ -206,9 +207,9 @@ const RecFrame: React.FC<{t: number}> = ({t}) => {
       <div style={{...st, left: box.r - L, top: box.b - L, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 14}} />
       <div style={{position: 'absolute', left: box.l + 30, top: box.t + 26, display: 'flex', alignItems: 'center', gap: 12}}>
         <div style={{width: 22, height: 22, borderRadius: 99, background: C.rec, opacity: blink ? 1 : 0.25}} />
-        <span style={{fontFamily: F.s, fontSize: 30, color: C.white, letterSpacing: '-0.02em', textShadow: shadow}}>REC</span>
+        <span style={{fontFamily: F.body, fontSize: 30, color: C.white, letterSpacing: '-0.02em', textShadow: shadow}}>REC</span>
       </div>
-      <span style={{position: 'absolute', left: 0, right: 0, top: box.t + 28, textAlign: 'center', fontFamily: F.s, fontSize: 26, color: C.white, textShadow: shadow}}>
+      <span style={{position: 'absolute', left: 0, right: 0, top: box.t + 28, textAlign: 'center', fontFamily: F.body, fontSize: 26, color: C.white, textShadow: shadow}}>
         00:00:0{sec}
       </span>
       <div style={{position: 'absolute', left: box.r - 100, top: box.t + 30, width: 56, height: 26, border: '3px solid #fff', borderRadius: 7, padding: 3, boxSizing: 'border-box'}}>
@@ -311,10 +312,10 @@ const StepLabel: React.FC<{t: number}> = ({t}) => {
   const g = s.b === T.white[1] ? ramp(t, s.b - 0.3, s.b) : 0;
   return (
     <div style={{position: 'absolute', left: 74, top: 420, opacity: Math.min(1, p * 2) * (1 - g), transform: `translateX(${(1 - p) * -40}px)`}}>
-      <div style={{display: 'inline-block', padding: '8px 18px', borderRadius: 999, background: s.color, fontFamily: F.s, fontSize: 30, color: C.ink, letterSpacing: '-0.03em'}}>
+      <div style={{display: 'inline-block', padding: '8px 18px', borderRadius: 999, background: s.color, fontFamily: F.body, fontWeight: 500, fontSize: 30, color: C.ink, letterSpacing: '-0.03em'}}>
         шаг {s.n}
       </div>
-      <div style={{marginTop: 22, fontFamily: F.s, fontSize: 60, lineHeight: 1.0, color: C.ink, letterSpacing: '-0.055em', whiteSpace: 'pre'}}>{s.w}</div>
+      <div style={{marginTop: 22, fontFamily: F.caps, fontWeight: 600, fontSize: 68, lineHeight: 1.0, color: C.ink, letterSpacing: '-0.01em', whiteSpace: 'pre', textTransform: 'uppercase'}}>{s.w}</div>
     </div>
   );
 };
@@ -325,7 +326,7 @@ const Warn: React.FC<{t: number}> = ({t}) => {
   const g = ramp(t, 31.15, 31.4);
   return (
     <div style={{position: 'absolute', left: 74, top: 1060, opacity: Math.min(1, p * 2) * (1 - g), transform: `scale(${0.85 + 0.15 * p}) rotate(-3deg)`, transformOrigin: 'left center'}}>
-      <div style={{padding: '18px 24px', borderRadius: 24, background: C.butter, fontFamily: F.s, fontSize: 34, lineHeight: 1.05, color: C.ink, letterSpacing: '-0.04em', boxShadow: '0 14px 30px rgba(30,27,26,0.12)'}}>
+      <div style={{padding: '18px 24px', borderRadius: 24, background: C.butter, fontFamily: F.body, fontWeight: 500, fontSize: 34, lineHeight: 1.05, color: C.ink, letterSpacing: '-0.04em', boxShadow: '0 14px 30px rgba(30,27,26,0.12)'}}>
         регион карты
         <br />= регион
         <br />аккаунта
@@ -350,8 +351,8 @@ const Balance: React.FC<{t: number}> = ({t}) => {
       <div style={{display: 'flex', alignItems: 'center', gap: 20, padding: '18px 30px 18px 18px', borderRadius: 30, background: 'rgba(255,255,255,0.94)', boxShadow: '0 20px 50px rgba(0,0,0,0.3)'}}>
         <AppIcon app="appstore" size={78} style={{filter: 'none'}} />
         <div>
-          <div style={{fontFamily: F.s, fontSize: 24, color: C.grey, letterSpacing: '-0.03em'}}>баланс Apple ID</div>
-          <div style={{fontFamily: F.s, fontSize: 52, color: C.ink, letterSpacing: '-0.05em', lineHeight: 1}}>$10,00</div>
+          <div style={{fontFamily: F.body, fontSize: 24, color: C.grey, letterSpacing: '-0.03em'}}>баланс Apple ID</div>
+          <div style={{fontFamily: F.caps, fontWeight: 600, fontSize: 58, color: C.ink, lineHeight: 1}}>$10,00</div>
         </div>
       </div>
     </div>
@@ -385,7 +386,7 @@ const LinkPill: React.FC<{t: number}> = ({t}) => {
   const p = pop(t, 50.92, 0.38);
   return (
     <div style={{position: 'absolute', left: 0, right: 0, top: 420, display: 'flex', justifyContent: 'center', opacity: Math.min(1, p * 2), transform: `translateY(${(1 - p) * -50}px)`}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 14, padding: '16px 30px', borderRadius: 999, background: C.lilac, fontFamily: F.s, fontSize: 38, color: C.ink, letterSpacing: '-0.04em', boxShadow: '0 16px 40px rgba(0,0,0,0.3)'}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 14, padding: '16px 30px', borderRadius: 999, background: C.lilac, fontFamily: F.body, fontWeight: 500, fontSize: 38, color: C.ink, letterSpacing: '-0.04em', boxShadow: '0 16px 40px rgba(0,0,0,0.3)'}}>
         ссылка на CODS в описании
         <svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 6 6-6" stroke={C.ink} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </div>
@@ -397,7 +398,7 @@ const LinkPill: React.FC<{t: number}> = ({t}) => {
 const TopBar: React.FC<{t: number; dark: boolean}> = ({t, dark}) => {
   const p = ramp(t, 7.3, 7.7, out);
   const color = dark ? C.ink : C.white;
-  const st: React.CSSProperties = {fontFamily: F.s, fontSize: 24, letterSpacing: '-0.04em', color, textShadow: dark ? 'none' : '0 1px 8px rgba(0,0,0,0.45)', opacity: 0.92};
+  const st: React.CSSProperties = {fontFamily: F.body, fontSize: 24, letterSpacing: '-0.04em', color, textShadow: dark ? 'none' : '0 1px 8px rgba(0,0,0,0.45)', opacity: 0.92};
   return (
     <div style={{position: 'absolute', top: SAFE.top + 14, left: SAFE.left + 24, right: W - SAFE.right + 24, display: 'flex', justifyContent: 'space-between', opacity: p}}>
       <span style={st}>сохраняй, чтобы не потерять</span>
@@ -443,7 +444,7 @@ export const Reel: React.FC = () => {
 
   // с 42,9 с другой дубль — лицо крупно: субтитры выше, на волосах слева
   const capLeft = 76;
-  const capTop = t >= 42.9 ? 640 : t >= 40.5 ? 1060 : 1010;
+  const capTop = t >= 42.9 ? 720 : t >= 40.5 ? 1130 : 1080;
 
   return (
     <AbsoluteFill style={{background: C.paper, overflow: 'hidden'}}>
@@ -454,27 +455,27 @@ export const Reel: React.FC = () => {
           <WordStack
             t={t} a={2.15} b={5.9} top={1190}
             words={[
-              {w: 'ЗАРУБЕЖНЫЕ', at: 2.2, size: 96, color: C.blue},
-              {w: 'сервисы', at: 2.78, size: 70, color: C.pink},
+              {w: 'ЗАРУБЕЖНЫЕ', at: 2.2, size: 110, color: C.white, font: 'caps'},
+              {w: 'сервисы', at: 2.78, size: 96, color: C.white, font: 'script'},
               {w: 'с российской карты', at: 4.98, size: 46, color: C.white},
             ]}
           />
           <WordStack
             t={t} a={7.55} b={9.45} top={1150}
             words={[
-              {w: 'дизайнер', at: 7.62, size: 78, color: C.mint, dx: -60},
-              {w: 'SMM', at: 8.36, size: 96, color: C.lilac, dx: 90},
-              {w: 'маркетолог', at: 8.82, size: 64, color: C.butter, dx: -20},
+              {w: 'дизайнер', at: 7.62, size: 92, color: C.mint, dx: -60, font: 'script'},
+              {w: 'SMM', at: 8.36, size: 110, color: C.lilac, dx: 90, font: 'caps'},
+              {w: 'маркетолог', at: 8.82, size: 60, color: C.butter, dx: -20},
             ]}
           />
-          <WordStack t={t} a={15.84} b={16.55} top={1200} words={[{w: 'лайфхак', at: 15.86, size: 110, color: C.pink}]} />
+          <WordStack t={t} a={15.84} b={16.55} top={1200} words={[{w: 'лайфхак', at: 15.86, size: 130, color: C.pink, font: 'script'}]} />
           <AppRow t={t} />
           <Balance t={t} />
           <Apps3 t={t} />
           <WordStack
             t={t} a={T.save[0]} b={T.save[1]} top={420}
             words={[
-              {w: 'сохраняй', at: 47.56, size: 92, color: C.butter},
+              {w: 'СОХРАНЯЙ', at: 47.56, size: 110, color: C.butter, font: 'caps'},
               {w: 'чтобы не искать', at: 48.46, size: 48, color: C.white},
             ]}
           />
@@ -493,8 +494,8 @@ export const Reel: React.FC = () => {
         <>
           <StepLabel t={t} />
           <Warn t={t} />
-          <div style={{position: 'absolute', left: 76, top: 760, opacity: 1 - ramp(t, T.white[1] - 0.3, T.white[1])}}>
-            <Captions t={t} color={C.ink} size={38} dark width={360} />
+          <div style={{position: 'absolute', left: 76, top: 830, opacity: 1 - ramp(t, T.white[1] - 0.3, T.white[1])}}>
+            <Captions t={t} color={C.ink} size={42} dark width={370} />
           </div>
           <Phone t={t} frame={frame} />
         </>
