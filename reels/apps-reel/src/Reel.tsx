@@ -24,7 +24,7 @@ import {PAGES} from './transcript';
 const FPS = 30;
 const W = 1080;
 const H = 1920;
-const END = 1570 / FPS;
+const END = 1555 / FPS;
 const SAFE = {left: 50, right: 1035, top: 225, bottom: 1552, notchY: 1095, notchRight: 950};
 
 const T = {
@@ -158,7 +158,7 @@ const CAPTION_OFF: [number, number][] = [
   [2.15, 5.9], // «зарубежными сервисами … с российской карты» — словами на кадре
   [7.5, 9.4], // «дизайнер, SMM, маркетолог» — словами в рамке REC
   [15.8, 16.95], // «лайфхаком» — словом и переход
-  [50.88, 60], // «ссылка на сайт в описании» — плашкой
+  [50.6, 60], // «ссылка на сайт в описании» — плашкой
   [45.55, 47.45], // «ChatGPT, CapCut, iCloud» — иконками
 ];
 const findPage = (t: number) =>
@@ -404,8 +404,8 @@ const AppsWhite: React.FC<{t: number}> = ({t}) => {
   );
 };
 const LinkWhite: React.FC<{t: number}> = ({t}) => {
-  if (t < 50.9) return null;
-  const p = pop(t, 50.92, 0.38);
+  if (t < 50.62) return null;
+  const p = pop(t, 50.64, 0.38);
   return (
     <div style={{position: 'absolute', left: 74, top: 1140, opacity: Math.min(1, p * 2), transform: `translateY(${(1 - p) * 40}px)`}}>
       <div style={{display: 'flex', alignItems: 'center', gap: 14, padding: '16px 26px', borderRadius: 26, background: C.lilac, fontFamily: F.body, fontWeight: 500, fontSize: 36, lineHeight: 1.08, color: C.ink, letterSpacing: '-0.04em', boxShadow: '0 14px 30px rgba(30,27,26,0.14)'}}>
@@ -457,7 +457,7 @@ const SFX: [number, string, number][] = [
   [42.75, 'whoosh', 0.32],
   [42.98, 'mouse_click', 0.3], [45.2, 'mouse_click', 0.3], [47.54, 'mouse_click', 0.3],
   [45.6, 'pop', 0.22], [46.42, 'pop', 0.22], [46.98, 'pop', 0.22],
-  [50.92, 'mouse_click', 0.3],
+  [50.64, 'mouse_click', 0.3],
 ];
 
 export const Reel: React.FC = () => {
@@ -545,7 +545,7 @@ export const Reel: React.FC = () => {
       <TopBar t={t} dark={inside(t, [T.white[0] - 0.05, T.white[1] + 0.15]) || t >= T.white2[0] - 0.05} />
 
       <Audio src={staticFile('voice.wav')} />
-      <Audio src={staticFile('music/calm_pad.wav')} loop volume={(f) => 0.12 * interpolate(f, [0, 20, 1530, 1568], [0, 1, 1, 0], clamp)} />
+      <Audio src={staticFile('music/calm_pad.wav')} loop volume={(f) => 0.12 * interpolate(f, [0, 20, 1515, 1553], [0, 1, 1, 0], clamp)} />
       {SFX.map(([at, name, v], i) => (
         <Sequence key={i} from={Math.round(at * FPS)} durationInFrames={45}>
           <Audio src={staticFile(`sfx/${name}.wav`)} volume={v} />
